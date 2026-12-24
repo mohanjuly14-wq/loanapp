@@ -205,7 +205,7 @@ table.m tr.cl td{font-weight:600}
 table.m tr.sm td{color:var(--mut);font-size:11px}
 .wrapx{overflow-x:auto}
 .fsov{position:fixed;inset:0;z-index:30;background:var(--card);display:flex;flex-direction:column;color:var(--tx)}
-.fsov .wrapx{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch}
+.fsov .wrapx{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;display:flex}
 .fsov table.m th{position:sticky;top:0;z-index:2}
 .fsov table.m th:first-child{z-index:3}
 .fsov table.m{font-size:14px}
@@ -221,21 +221,22 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 .nt.no{background:var(--bg);color:var(--mut)}
 .nt.in{margin:10px 0 0}.src{font-size:12px;color:var(--mut);margin:-1px 0 4px;text-align:right}
 .btnrow{margin-top:12px}.btnrow button{width:100%;padding:10px}.btnrow button:disabled{background:#e9ecef;border-color:#e9ecef;color:#9aa1ab}
-.fsb{display:flex;align-items:center;gap:12px;padding:3px 10px;height:38px;border-bottom:2px solid var(--bd);background:var(--bg);flex:0 0 auto}
-.fsb .t{font-weight:700;font-size:13px;white-space:nowrap;line-height:1.15}.fsb .t small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
-.fsb .sep{width:1px;align-self:stretch;background:var(--bd);margin:2px 0}
+.fsb{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:3px 12px;height:42px;border-bottom:2px solid var(--bd);background:var(--bg);flex:0 0 auto}
+.fsb .l{display:flex;gap:16px;align-items:center}.fsb .r{display:flex;gap:10px;align-items:center;justify-content:flex-end}
+.fsb .dist{text-align:center;line-height:1.15;white-space:nowrap}.fsb .dist b{display:block;font-size:15px}.fsb .dist small{font-size:11px;color:var(--mut)}
 .fsb .c{display:flex;flex-direction:column;line-height:1.15;white-space:nowrap}.fsb .c small{font-size:10.5px;color:var(--mut)}.fsb .c b{font-size:14px}
-.fsb .ban{margin-left:auto;display:flex;align-items:center;gap:8px;border-radius:10px;padding:2px 8px;white-space:nowrap;font-size:13px;font-weight:700}
+.fsb .ban{display:flex;align-items:center;gap:8px;border-radius:10px;padding:2px 8px;white-space:nowrap;font-size:13px;font-weight:700}
 .fsb .ban .df{border-radius:8px;padding:2px 9px;font-size:13px;font-weight:700;color:#fff}
 .fsb .ban.up{background:var(--badbg);color:var(--bad)}.fsb .ban.up .df{background:var(--bad)}
 .fsb .ban.dn,.fsb .ban.ok{background:var(--okbg);color:var(--ok)}.fsb .ban.dn .df,.fsb .ban.ok .df{background:var(--ok)}
-.fsb .sm{padding:3px 10px;font-size:12px;flex:none}.fsb .ban+.sm{margin-left:0}
-.fsov table.m.fsm{font-size:13px}
-.fsov table.m.fsm th,.fsov table.m.fsm td{padding:5px 10px}
-.fsov table.m.fsm th.stc,.fsov table.m.fsm td.st{position:sticky;left:0;z-index:2;min-width:16px;width:16px;max-width:16px;padding:0;text-align:center;border-right:1px solid var(--bd);background:var(--card)}
-.fsov table.m.fsm td.st span{display:block;writing-mode:vertical-rl;transform:rotate(180deg);margin:auto;font-size:9px;font-weight:700;letter-spacing:.5px;color:#fff}
+.fsb .sm{padding:4px 12px;font-size:12px;flex:none}
+.fsov table.m.fsm{font-size:14px;height:100%;flex:none}
+.fsov table.m.fsm th,.fsov table.m.fsm td{padding:0 10px}
+.fsov table.m.fsm th{height:30px}
+.fsov table.m.fsm th.stc,.fsov table.m.fsm td.st{position:sticky;left:0;z-index:2;min-width:8px;width:8px;max-width:8px;padding:0;text-align:center;border-right:1px solid var(--bd);background:var(--card)}
+.fsov table.m.fsm td.st span{display:block;writing-mode:vertical-rl;transform:rotate(180deg);margin:auto;font-size:7px;font-weight:700;letter-spacing:.3px;color:#fff;line-height:1}
 .fsov table.m.fsm td.st.in{background:var(--ok)}.fsov table.m.fsm td.st.out{background:var(--bad)}
-.fsov table.m.fsm th.lb,.fsov table.m.fsm td.lb{position:sticky;left:16px;text-align:left;min-width:100px;padding-left:10px;background:var(--card);border-right:1px solid var(--bd)}
+.fsov table.m.fsm th.lb,.fsov table.m.fsm td.lb{position:sticky;left:8px;text-align:left;min-width:104px;padding-left:10px;background:var(--card);border-right:1px solid var(--bd)}
 .fsov table.m.fsm th.lb{z-index:3}.fsov table.m.fsm td.lb{z-index:1}
 .cbi{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--bd)}
 .cbi b{font-size:14px;flex:1}
@@ -892,8 +893,9 @@ function cbAll(cb,closed){
   const banner=!has?`<div class="nt no in"><div class="top"><span class="ti">Enter Cash in hand</span></div><p>Open the ${lr?`<b data-cbr="${esc(lr.route_id)}" style="color:var(--pri);cursor:pointer">${esc(lr.name)} tab &rsaquo;</b>`:'last route'} and save its Cash in hand. It appears here by itself.</p></div>`
     :`<div class="nt ${ti.cls} in"><div class="top"><span class="ti">${ti.ti}</span><span class="df">${ti.df}</span></div><p>${ti.tx}</p></div>`;
   /* the same details, in the one slim top bar of the Full screen table */
-  S.fsTally=m==='upi'?`<div class="c"><small>UPI closing</small><b>${inr(cb.all.upi_view.closing)}</b></div><span class="sub" style="margin-left:auto;font-size:11px">UPI is checked against the bank statement</span>`
-    :`<div class="c"><small>Cash closing (book)</small><b>${inr(cb.cash_closing)}</b></div><div class="c"><small>Cash counted &#128274;${lr?' · '+esc(lr.name):''}</small><b>${has?inr(cb.counted_cash):'<span style="color:var(--mut)">not entered</span>'}</b></div>${ti?`<div class="ban ${ti.cls}"><span>${ti.ti}</span><span class="df">${ti.df}</span></div>`:'<span style="margin-left:auto"></span>'}`;
+  S.fsTally=m==='upi'?`<div class="c"><small>UPI closing</small><b>${inr(cb.all.upi_view.closing)}</b></div>`
+    :`<div class="c"><small>Cash closing (book)</small><b>${inr(cb.cash_closing)}</b></div><div class="c"><small>Cash counted &#128274;</small><b>${has?inr(cb.counted_cash):'<span style="color:var(--mut)">not entered</span>'}</b></div>`;
+  S.fsBadge=m==='upi'?'<span class="sub" style="font-size:11px">UPI is checked against the bank</span>':ti?`<div class="ban ${ti.cls}"><span>${ti.ti}</span><span class="df">${ti.df}</span></div>`:'';
   const tally=m==='upi'?`<div class="lg"><div class="sec">UPI check</div><div class="pad"><p class="sub" style="margin:0">UPI is checked against the bank statement, not the cash bag. Week UPI closing: ${inr(cb.all.upi_view.closing)}.</p></div></div>`:
   `<div class="lg"><div class="sec">Tally check · cash only</div><div class="pad">
   <div class="kv"><span>Cash closing (book)</span><span>${inr(cb.cash_closing)}</span></div>
@@ -910,7 +912,7 @@ function openCbFull(){
   if($('#cbfs')||!S.fsTable)return;
   const cb=S.snap.cashbook;
   const el=document.createElement('div');el.id='cbfs';el.className='fsov';
-  el.innerHTML=`<div class="fsb"><div class="t">All routes<small>${fmtDate(cb.week_date)} · ${({cash:'Cash',upi:'UPI',total:'Total'})[S.cbMode]||'Total'}</small></div><span class="sep"></span>${S.fsTally||''}<button type="button" id="cbfs_x" class="sm">Close &times;</button></div><div class="wrapx">${S.fsTable}</div>`;
+  el.innerHTML=`<div class="fsb"><div class="l">${S.fsTally||''}</div><div class="dist"><b>${esc(S.snap.district||'')}</b><small>All routes · ${fmtDate(cb.week_date)} · ${({cash:'Cash',upi:'UPI',total:'Total'})[S.cbMode]||'Total'}</small></div><div class="r">${S.fsBadge||''}<button type="button" id="cbfs_x" class="sm">Close &times;</button></div></div><div class="wrapx">${S.fsTable}</div>`;
   document.body.appendChild(el);
   try{history.pushState({k:navLast,fs:1},'')}catch(e){}
   let gone=false,onPop,onFs;
