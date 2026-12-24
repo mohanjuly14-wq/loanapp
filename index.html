@@ -210,6 +210,8 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 .fsov table.m th:first-child{z-index:3}
 .fsov table.m{font-size:14px}
 .clo{display:flex;justify-content:space-between;align-items:baseline;padding:12px 14px;font-size:16px;font-weight:600}
+.apply{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:10px}.apply label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}.apply select{width:100%;font-weight:600}
+.sch{background:var(--warnbg);color:var(--warn);border:1px solid #f1d98a;border-radius:12px;padding:10px 12px;margin-bottom:10px}.sch b{display:block;font-size:13.5px}.sch p{margin:3px 0 0;font-size:12.5px}.sch .a{display:flex;gap:8px;margin-top:8px}
 .nt{margin:0 12px 12px;border-radius:12px;padding:12px 14px}
 .nt .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .nt .ti{font-size:15px;font-weight:600}
@@ -253,7 +255,7 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=36"></script>
+<script src="shared.js?v=37"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -1020,7 +1022,7 @@ function opLabel(o){
     case 'routeCash':return['Cash in hand · '+((S.db&&S.db.routes.find(r=>r.route_id===o.route_id)||{}).name||o.route_id),inr(o.amount)];
     case 'loanEdit':return['Edit details · '+(o.customer||nm(o.loan_id)),''];
     case 'loanInactive':return[(o.inactive?'Mark inactive':'Mark active')+' · '+nm(o.loan_id),''];
-    case 'routeOrder':return['Route order',(o.order||[]).map(id=>((S.db&&S.db.routes.find(r=>r.route_id===id)||{}).name||id)).join(' > ')];
+    case 'routeOrder':return[o.remove?'Remove route order from '+fmtDate(o.week_date):'Route order'+(S.snap&&o.week_date>S.snap.week_date?' from '+fmtDate(o.week_date):''),(o.order||[]).map(id=>((S.db&&S.db.routes.find(r=>r.route_id===id)||{}).name||id)).join(' > ')];
     case 'loanOrder':return['Customer order · '+((S.db&&S.db.routes.find(r=>r.route_id===o.route_id)||{}).name||o.route_id),(o.order||[]).length+' customers'];
     case 'weekStart':return['Start week '+fmtDate(o.week_date),''];
     case 'weekSave':return['Save week figures · '+fmtDate(o.week_date),''];
@@ -1102,8 +1104,12 @@ function orderCard(){
   const sn=S.snap,cb=sn.cashbook,wk=sn.weeks.find(w=>w.week_date===sn.week_date);
   if(!cb)return`<div style="text-align:center;padding:26px 12px"><div style="width:46px;height:46px;border-radius:23px;background:#FAEEDA;color:#854F0B;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600">!</div><b>No week started yet</b><p class="sub">The route order is saved for a week. Start a week for ${esc(sn.district||'this district')} first, then come back here.</p>${S.user.role==='admin'?`<button class="pri" id="ostart" style="width:100%;margin-top:12px">Start a week</button>`:`<p class="sub">Ask admin to start a week.</p>`}</div>`;
   const open=wk&&wk.status==='open',admin=S.user.role==='admin';
-  const cur=sn.routes.map(r=>r.route_id);
-  if(!S.ordDraft||S.ordDraft.week!==sn.week_date)S.ordDraft={week:sn.week_date,ids:cur.slice()};
+  const did=sn.district_id;
+  /* orders already scheduled for weeks that have not started yet */
+  const sched=(S.db.routeorder||[]).filter(o=>distOf_(o)===did&&o.week_date>sn.week_date).sort((a,b)=>a.week_date<b.week_date?-1:1);
+  const W=open&&S.ordWeek&&S.ordWeek>sn.week_date?S.ordWeek:sn.week_date,future=W>sn.week_date;
+  const cur=future?routesFor_(S.db,W,did).filter(r=>isOn_(r.active)).map(r=>r.route_id):sn.routes.map(r=>r.route_id);
+  if(!S.ordDraft||S.ordDraft.week!==W)S.ordDraft={week:W,ids:cur.slice()};
   const ids=S.ordDraft.ids,net={};
   cb.lines.forEach(l=>{net[l.route_id]=l.closing-l.opening});
   const nm={};sn.routes.forEach(r=>nm[r.route_id]=r.name);
@@ -1111,12 +1117,18 @@ function orderCard(){
   const changed=ids.join()!==cur.join();
   const rows=ids.map((id,i)=>{const o=bal;bal=o+(net[id]||0);
     const arr=open&&admin?`<button class="sm" data-up="${i}" ${i?'':'disabled'} aria-label="Move up">&uarr;</button> <button class="sm" data-dn="${i}" ${i<ids.length-1?'':'disabled'} aria-label="Move down">&darr;</button>`:'';
-    return`<div class="row" style="padding:9px 10px;margin-bottom:6px;border:1px solid var(--line,#eee);border-radius:12px"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="width:28px;height:28px;border-radius:14px;background:#EEEDFE;color:#3C3489;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">${i+1}</span><div style="min-width:0"><b>${esc(nm[id]||id)}</b><p class="sub" style="margin:0">Opens ${inr(o)} · net ${net[id]>=0?'+':'-'}${inr(Math.abs(net[id]||0))} · closes <span ${bal<0?'style="color:var(--bad)"':''}>${inr(bal)}</span></p></div></div><div style="flex:none">${arr}</div></div>`}).join('');
-  const neg=changed&&bal!==cb.total_closing?'':'';
-  const note='Week of '+(fmtDate(sn.week_date)||'not started')+'. '+(!open?'This week is closed, so its order cannot change.':!admin?'Only admin can change the order.':'Change applies from this open week. Closed weeks keep the order they had.');
-  return`<p class="sub" style="text-align:center;margin:4px 0 10px">${note}</p>${rows}
-  <p class="sub" style="margin-top:8px">Last route closes at ${inr(bal)}${changed&&bal!==cb.lines[cb.lines.length-1].closing?' (current order: '+inr(cb.lines[cb.lines.length-1].closing)+')':''}</p>
-  ${open&&admin?`<div class="row" style="gap:8px;margin-top:8px"><button id="ordr" ${changed?'':'disabled'} style="flex:1">Reset</button><button class="pri" id="ords" ${changed?'':'disabled'} style="flex:1">Save order</button></div>`:''}`;
+    const fig=future?'':`<p class="sub" style="margin:0">Opens ${inr(o)} · net ${net[id]>=0?'+':'-'}${inr(Math.abs(net[id]||0))} · closes <span ${bal<0?'style="color:var(--bad)"':''}>${inr(bal)}</span></p>`;
+    return`<div class="row" style="padding:9px 10px;margin-bottom:6px;border:1px solid var(--line,#eee);border-radius:12px"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="width:28px;height:28px;border-radius:14px;background:#EEEDFE;color:#3C3489;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none">${i+1}</span><div style="min-width:0"><b>${esc(nm[id]||id)}</b>${fig}</div></div><div style="flex:none;white-space:nowrap">${arr}</div></div>`}).join('');
+  const names=l=>l.map(id=>esc(nm[id]||id)).join(' &rsaquo; ');
+  const schedHtml=sched.map(o=>{const l=String(o.route_ids).split(',').map(s=>s.trim());
+    return`<div class="sch"><b>Scheduled: from ${fmtDate(o.week_date)}</b><p>${names(l)}</p>${admin?`<div class="a"><button class="sm" data-sedit="${esc(o.week_date)}">Edit</button> <button class="sm" data-sdel="${esc(o.week_date)}">Remove</button></div>`:''}</div>`}).join('');
+  const opts=[0,1,2,3,4,5,6,7,8].map(k=>{const d=addDays_(sn.week_date,7*k);return`<option value="${d}" ${d===W?'selected':''}>${k?(k===1?'Next week':'Week of')+' · ':'This open week · '}${fmtDate(d)}</option>`}).join('');
+  const apply=open&&admin?`<div class="apply"><label for="ordw">Apply the new order from</label><select id="ordw">${opts}</select>
+    <p class="sub" style="margin:7px 0 0;font-size:12px">${future?`<b style="color:var(--tx)">This week (${fmtDate(sn.week_date)}) and earlier keep the order they have now.</b> The new order starts when ${fmtDate(W)} begins.`:'Closed weeks keep the order they had. Opening balances below are for this week.'}</p></div>`:'';
+  const note=!open?'Week of '+(fmtDate(sn.week_date)||'not started')+'. This week is closed, so its order cannot change.':!admin?'Week of '+fmtDate(sn.week_date)+'. Only admin can change the order.':'';
+  return`${note?`<p class="sub" style="text-align:center;margin:4px 0 10px">${note}</p>`:''}${schedHtml}${apply}${rows}
+  ${future?'':`<p class="sub" style="margin-top:8px">Last route closes at ${inr(bal)}${changed&&bal!==cb.lines[cb.lines.length-1].closing?' (current order: '+inr(cb.lines[cb.lines.length-1].closing)+')':''}</p>`}
+  ${open&&admin?`<div class="row" style="gap:8px;margin-top:8px"><button id="ordr" ${changed?'':'disabled'} style="flex:1">Reset</button><button class="pri" id="ords" ${changed?'':'disabled'} style="flex:1">${future?'Save from '+fmtDate(W):'Save order'}</button></div>`:''}`;
 }
 function bindMore(){
   document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{S.sub=b.dataset.sub;if(S.sub==='excel')S.xl.status=null;render();window.scrollTo(0,0)});
@@ -1166,8 +1178,13 @@ function bindOrder(){
     const ids=S.ordDraft.ids,i=Number(b.dataset.up!==undefined?b.dataset.up:b.dataset.dn),j=b.dataset.up!==undefined?i-1:i+1;
     [ids[i],ids[j]]=[ids[j],ids[i]];render()});
   const ors=$('#ordr');if(ors)ors.onclick=()=>{S.ordDraft=null;render()};
-  const osv=$('#ords');if(osv)osv.onclick=async()=>{const ids=S.ordDraft.ids.slice();
-    if(await tryOp({type:'routeOrder',order:ids},'Route order saved')){S.ordDraft=null;render()}};
+  const ow=$('#ordw');if(ow)ow.onchange=()=>{S.ordWeek=ow.value;S.ordDraft=null;render()};
+  document.querySelectorAll('[data-sedit]').forEach(b=>b.onclick=()=>{S.ordWeek=b.dataset.sedit;S.ordDraft=null;render();window.scrollTo(0,0)});
+  document.querySelectorAll('[data-sdel]').forEach(b=>b.onclick=async()=>{const w=b.dataset.sdel;
+    if(!confirm('Remove the route order scheduled from '+fmtDate(w)+'?'))return;
+    if(await tryOp({type:'routeOrder',week_date:w,remove:true},'Scheduled change removed')){if(S.ordWeek===w)S.ordWeek=null;S.ordDraft=null;render()}});
+  const osv=$('#ords');if(osv)osv.onclick=async()=>{const ids=S.ordDraft.ids.slice(),w=S.ordDraft.week;
+    if(await tryOp({type:'routeOrder',week_date:w,order:ids},w>S.snap.week_date?'Route order saved from '+fmtDate(w):'Route order saved')){S.ordDraft=null;S.ordWeek=null;render()}};
 }
 
 /* ---- loan history (works offline, from the copy on this phone) ---- */

@@ -521,8 +521,24 @@ function applyOp_(db, op, user, at) {
 
   } else if (type === 'routeOrder') {
     if (user.role !== 'admin') throw new Error('Only admin can change the route order');
-    rowWeek();
+    if (!isDate_(op.week_date)) throw new Error('Bad week date');
     const did = distFor();
+    /* the open week, or a FUTURE week (after the district's last week) that has not been started yet */
+    if (weekRow_(db, op.week_date, did)) needOpenWeek_(db, op.week_date, did);
+    else {
+      let lastWk = '';
+      weeksOf_(db, did).forEach(function (w) { if (w.week_date > lastWk) lastWk = w.week_date; });
+      if (!lastWk || op.week_date <= lastWk) throw new Error('Pick the open week or a later week');
+    }
+    db.routeorder = db.routeorder || [];
+    if (op.remove) {
+      if (weekRow_(db, op.week_date, did)) throw new Error('Only a change scheduled for a future week can be removed');
+      const had = db.routeorder.filter(function (x) { return x.week_date === op.week_date && distOf_(x) === did; })[0];
+      if (!had) throw new Error('Nothing is scheduled for ' + op.week_date);
+      db.routeorder = db.routeorder.filter(function (x) { return x !== had; });
+      fx.push({ t: 'routeOrderDel', row: { week_date: op.week_date, district_id: did } });
+      return fx;
+    }
     const ids = (Array.isArray(op.order) ? op.order : String(op.order || '').split(',')).map(function (s) { return String(s).trim(); }).filter(Boolean);
     const all = db.routes.filter(function (r) { return distOf_(r) === did && isOn_(r.active); }).map(function (r) { return r.route_id; });
     const seen = {};
