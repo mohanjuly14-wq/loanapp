@@ -191,9 +191,6 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
 .det{padding:2px 14px 10px;font-size:12px;color:var(--mut)}
 .det div{display:flex;justify-content:space-between;padding:2px 0}
 .pad{padding:12px 14px}
-.cbt{display:flex;gap:6px;overflow-x:auto;padding:10px 14px;border-bottom:1px solid var(--bd);background:var(--card)}
-.cbt button{flex:none;font-size:13px;padding:5px 12px;white-space:nowrap}
-.cbt button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 table.m{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}
 table.m th,table.m td{padding:7px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--bd);min-width:76px}
 table.m th{font-weight:600;color:var(--mut);background:var(--card)}
@@ -243,21 +240,39 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 .cbi{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--bd)}
 .cbi b{font-size:14px;flex:1}
 .cbi input{width:130px}
-.cbfix{position:sticky;top:var(--hh,0px);z-index:4;background:var(--bg);margin:-10px -12px 8px;padding:8px 0 0;box-shadow:0 6px 8px -4px rgba(0,0,0,.18)}
-.wkb{background:var(--card);border:1.5px solid var(--pri);border-radius:14px;margin:0 12px 8px;padding:4px 12px 8px}
-.wkb .fr{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--bd)}.wkb .fr:first-child{border-top:0}
-.wkb .fr b{flex:1;font-size:13px;line-height:1.15}.wkb .fr b small{display:block;font-weight:400;color:var(--mut);font-size:11px}
-.wkb .fr input{width:104px;padding:5px 8px}
-.wkb .fr button{padding:5px 12px;font-size:13px}
-.wkb .fr .val{font-weight:700;font-size:14px}.wkb .fr .val.neg{color:var(--bad)}
-.wkb .bn{display:flex;justify-content:space-between;align-items:center;border-radius:10px;padding:6px 10px;margin:6px 0 0;font-size:13px}
-.wkb .bn .df{font-weight:700;font-size:12px;color:#fff;padding:2px 9px;border-radius:8px}
+.cbw{--k:var(--pri)}.cbw.u{--k:#534AB7}.cbw.t{--k:#0F6E56}
+.cbfix{position:sticky;top:var(--hh,0px);z-index:4;background:var(--bg);margin:-10px -12px 0;padding:8px 0 0;box-shadow:0 6px 8px -4px rgba(0,0,0,.18)}
+.wkb{background:var(--card);border:1.5px solid var(--pri);border-radius:14px;margin:0 12px 8px;padding:6px 10px}
+.wkb .ln{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;padding:4px 0}
+.wkb .ln+.ln{border-top:1px solid var(--bd)}
+.wkb .c{min-width:0}
+.wkb .c>small{display:block;font-size:11px;color:var(--mut);line-height:1.1;margin-bottom:2px}
+.wkb .c .v{display:flex;align-items:center;gap:6px;min-height:30px}
+.wkb .val{font-weight:700;font-size:15px}.wkb .val.neg{color:var(--bad)}
+.wkb .c button{padding:4px 10px;font-size:12.5px}
+.wkb .c input{width:80px;min-width:0;padding:4px 8px;text-align:right;font-size:14px}
+.wkb .bn{display:flex;justify-content:space-between;align-items:center;gap:6px;border-radius:8px;padding:2px 8px;margin-top:4px;font-size:11.5px;line-height:1.5}
+.wkb .bn b{font-weight:700}
+.wkb .bn .df{font-weight:700;font-size:11px;color:#fff;padding:0 7px;border-radius:7px;white-space:nowrap}
 .wkb .bn.up{background:var(--badbg);color:var(--bad)}.wkb .bn.up .df{background:var(--bad)}
 .wkb .bn.dn,.wkb .bn.ok{background:var(--okbg);color:var(--ok)}.wkb .bn.dn .df,.wkb .bn.ok .df{background:var(--ok)}
 .wkb .bn.no{background:var(--bg);color:var(--mut)}
-.wkb .nb{font-size:11px;color:var(--mut);margin:5px 0 0}
-.wkb.grey{background:var(--bg);border-color:var(--bd)}.wkb.grey .fr b,.wkb.grey .fr .val{color:var(--mut)}.wkb.grey .fr .val.neg{color:var(--bad)}
-.wkb.grey input,.wkb.grey button{opacity:.55}
+.wkb .c.g small,.wkb .c.g .val{color:var(--mut)}
+.wkb .c.g input,.wkb .c.g button{opacity:.5;background:var(--bg)}
+.mt{display:flex;margin:0 12px;position:relative}
+.mt button{flex:1;font-size:14px;padding:8px 4px 7px;border:1px solid var(--bd);border-bottom:0;border-radius:10px 10px 0 0;background:var(--bg);color:var(--mut);margin:0 3px 0 0;position:relative;top:1px}
+.mt button:last-child{margin-right:0}
+.mt button.on{background:var(--card);color:var(--k);font-weight:700;border-color:var(--k);border-top:3px solid var(--k);padding-top:6px;z-index:2}
+.pgt{position:relative;background:var(--card);border:1px solid var(--k);border-top:2px solid var(--k);border-bottom:0;margin:0 12px}
+.pgt .rt{display:flex;gap:6px;overflow-x:auto;padding:9px 12px;border-bottom:1px solid var(--bd);scrollbar-width:none}
+.pgt .rt::-webkit-scrollbar{display:none}
+.pgt .rt button{flex:none;font-size:13px;padding:4px 12px;white-space:nowrap;border-radius:14px}
+.pgt .rt button.on{background:var(--k);border-color:var(--k);color:#fff}
+.pgt.fr::after,.pgt.fl::before{content:"";position:absolute;top:0;bottom:1px;width:22px;pointer-events:none;z-index:2}
+.pgt.fr::after{right:0;background:linear-gradient(90deg,transparent,var(--card))}
+.pgt.fl::before{left:0;background:linear-gradient(270deg,transparent,var(--card))}
+.cbpg{background:var(--card);border:1px solid var(--k);border-top:0;border-radius:0 0 12px 12px;margin:0 0 10px;overflow:hidden}
+.cbpg .lg{border:0;border-radius:0;margin:0;border-bottom:1px solid var(--bd)}.cbpg .lg:last-child{border-bottom:0}
 
 .xbx{border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 12px;background:#fff}
 .xbx select,.xbx input{width:100%;box-sizing:border-box;margin-top:6px}
@@ -861,13 +876,13 @@ function cashView(closed){
   if(!S.cbMode)S.cbMode='total';
   if(cb.lines.length&&!cb.lines[0].cash){S.cbMode='total';return`<div class="empty">The app files are mixed versions. Upload <b>shared.js</b> and <b>sw.js</b> to GitHub along with index.html, then reopen the app twice with signal. If the Apps Script was not updated, paste the new Code.gs and deploy a New version.</div>`}
   const pend=S.queue.filter(o=>!o.failed).length;
-  const sw=`<div class="seg" id="cbm" style="margin:0 12px 8px">${[['cash','Cash'],['upi','UPI'],['total','Total']].map(m=>`<button data-cbm="${m[0]}" class="${S.cbMode===m[0]?'on':''}">${m[1]}</button>`).join('')}</div>`;
-  const tabs=`<div class="cbt"><button data-cbr="all" class="${S.cbRoute==='all'?'on':''}">All routes</button>${cb.lines.map(l=>`<button data-cbr="${l.route_id}" class="${S.cbRoute===l.route_id?'on':''}">${esc(l.name)}</button>`).join('')}</div>`;
+  const sw=`<div class="mt" id="cbm">${[['cash','Cash'],['upi','UPI'],['total','Total']].map(m=>`<button data-cbm="${m[0]}" class="${S.cbMode===m[0]?'on':''}">${m[1]}</button>`).join('')}</div>`;
+  const tabs=`<div class="pgt" id="cbr"><div class="rt"><button data-cbr="all" class="${S.cbRoute==='all'?'on':''}">All routes</button>${cb.lines.map(l=>`<button data-cbr="${l.route_id}" class="${S.cbRoute===l.route_id?'on':''}">${esc(l.name)}</button>`).join('')}</div></div>`;
   const warn=pend?`<div class="card" style="margin:10px 12px 0;background:var(--warnbg);color:var(--warn)">Includes ${pend} entries that are not synced yet.</div>`:'';
   const dn=S.snap.doubles||0;
   const dbl=dn?`<div class="dblbar">${dn} possible ${dn===1?'double':'doubles'} this week. Check before closing.</div>`:'';
-  /* the week card, the Cash / UPI / Total switch and the route tabs stay fixed; only what is below them scrolls */
-  return`<div class="cbfix">${weekBar(cb,closed)}${sw}${tabs}</div>`+warn+dbl+(S.cbRoute==='all'?cbAll(cb,closed):cbRoute(cb,closed));
+  /* the week card, the Cash / UPI / Total tabs and the route buttons stay fixed; only the page below them scrolls. The tabs and the page take one colour (blue Cash, purple UPI, green Total). */
+  return`<div class="cbw ${S.cbMode==='upi'?'u':S.cbMode==='total'?'t':''}"><div class="cbfix">${weekBar(cb,closed)}${sw}${tabs}</div><div class="cbpg">${warn}${dbl}${S.cbRoute==='all'?cbAll(cb,closed):cbRoute(cb,closed)}</div></div>`;
 }
 /* Week tally for the typed Cash in hand: counted cash against the cash closing (book). Cash only: UPI is not counted. */
 function wkTally(cb,raw){
@@ -878,35 +893,26 @@ function wkTally(cb,raw){
   if(d>0)return['dn','<b>&#9650; Surplus</b><span class="df">+&#8377;'+inr(d)+'</span>'];
   return['up','<b>&#9660; Shortfall</b><span class="df">&minus;&#8377;'+inr(-d)+'</span>'];
 }
-/* Total tab: Cash in hand + UPI closing against the Total closing (same difference as the Cash tab) */
-function wkTc(cb,raw){
-  const clean=String(raw==null?'':raw).replace(/[^0-9.]/g,'');
-  if(clean==='')return'';
-  const c=parseFloat(clean)||0,u=cb.all.upi_view.closing;
-  return`Total check: Cash in hand ${inr(c)} + UPI closing ${inr(u)} = ${inr(Math.round((c+u)*100)/100)} against ${inr(cb.total_closing)}.`;
-}
-/* The fixed week card: Starting balance, Cash in hand, Closing balance, Tally. Same on Cash and Total; greyed on UPI. */
+/* The fixed week card, two lines plus a small tally line. Line 1: Starting balance (box + Save), Closing balance. Line 2: Cash in hand (box + Save), Total expenses of all routes. Same on Cash and Total; on UPI the two boxes are greyed. */
 function weekBar(cb,closed){
   const m=S.cbMode||'total',u=m==='upi';
   const first=cb.first_route_opening==null?0:cb.first_route_opening,has=cb.counted_cash!=null;
   const key=S.dist+'|'+cb.week_date;
   if(!S.wkDraft||S.wkDraft.k!==key)S.wkDraft={k:key};
   const raw=S.wkDraft.cash!==undefined?S.wkDraft.cash:(has?cb.counted_cash:'');
+  const rawS=S.wkDraft.sb!==undefined?S.wkDraft.sb:first;
   const upiC=cb.all.upi_view.closing;
   const close=m==='cash'?cb.cash_closing:u?upiC:cb.total_closing;
-  const lbl=m==='cash'?'Closing balance &middot; cash':u?'Closing balance &middot; UPI':'Closing balance &middot; total';
-  const sub=m==='total'?`<small>cash ${inr(cb.cash_closing)} + UPI ${inr(upiC)}</small>`:'';
-  const sbRow=u?`<div class="fr"><b>Starting balance</b><span class="val">&ndash;</span><button disabled>Change</button></div>`
-    :(S.sbEdit&&!closed)?`<div class="fr"><b>Starting balance</b><input class="amt" id="sb_in" inputmode="numeric" value="${esc(first)}"><button class="pri" id="sb_save">Save</button></div>`
-    :`<div class="fr"><b>Starting balance</b><span class="val">${inr(first)}</span>${closed?'':'<button id="sb_chg">Change</button>'}</div>`;
-  const chRow=u?`<div class="fr"><b>Cash in hand</b><input class="amt" disabled placeholder="&ndash;"><button disabled>Save</button></div>`
-    :closed?`<div class="fr"><b>Cash in hand</b><span class="val">${has?inr(cb.counted_cash):'&ndash;'}</span></div>`
-    :`<div class="fr"><b>Cash in hand</b><input class="amt" id="wc_in" inputmode="numeric" placeholder="Amount" value="${esc(raw)}"><button class="pri" id="wc_save">Save</button></div>`;
+  const lbl=m==='cash'?'Closing balance &middot; cash':u?'Closing balance &middot; UPI':'Closing &middot; total';
+  const ex=m==='cash'?cb.all.cash.expense:u?cb.all.upi_view.expense:cb.totals.expense;
+  const cell=(label,inner,g)=>`<div class="c${g?' g':''}"><small>${label}</small><div class="v">${inner}</div></div>`;
+  const box=(label,id,sid,val,dis)=>cell(label,dis?`<input class="amt" disabled placeholder="&ndash;"><button disabled>Save</button>`
+    :closed?`<span class="val">${val===''?'&ndash;':inr(val)}</span>`
+    :`<input class="amt" id="${id}" inputmode="numeric" placeholder="Amount" value="${esc(val)}"><button class="pri" id="${sid}">Save</button>`,dis);
   const[bc,bh]=u?['no','<span>No tally for UPI</span>']:wkTally(cb,raw);
-  const tc=m==='total'?wkTc(cb,raw):'';
-  return`<div class="wkb${u?' grey':''}">${sbRow}${chRow}
-  <div class="fr"><b>${lbl}${sub}</b><span class="val${close<0?' neg':''}">${inr(close)}</span></div>
-  <div class="bn ${bc}" id="wk_bn">${bh}</div>${m==='total'?`<div class="nb" id="wk_tc">${tc}</div>`:''}${u?'<div class="nb">UPI starts at 0 each week. A negative closing is normal after UPI loans.</div>':''}</div>`;
+  return`<div class="wkb"><div class="ln">${box('Starting balance','sb_in','sb_save',rawS,u)}${cell(lbl,`<span class="val${close<0?' neg':''}">${inr(close)}</span>`)}</div>
+  <div class="ln">${box('Cash in hand','wc_in','wc_save',raw,u)}${cell('Total exp (all routes)',`<span class="val">${ex?inr(ex):'&ndash;'}</span>`)}</div>
+  <div class="bn ${bc}" id="wk_bn">${bh}</div></div>`;
 }
 const g3=(a,c,d,cls,ind)=>`<div class="g3 ${cls||''}"><span ${ind?'style="padding-left:12px;color:var(--mut)"':''}>${a}</span><span class="cr">${c==null?'':inr(c)}</span><span class="dr">${d==null?'':inr(d)}</span></div>`;
 /* one route's figures for the chosen view */
@@ -984,14 +990,6 @@ function openCbFull(){
     Promise.resolve(p).then(()=>{if(screen.orientation&&screen.orientation.lock)return screen.orientation.lock('landscape')}).catch(()=>{});
   }catch(e){}
 }
-function noteHtml(closing,raw){
-  const clean=String(raw==null?'':raw).replace(/[^0-9.]/g,'');
-  if(clean==='')return['no','<div class="top"><span class="ti">Enter cash in hand</span></div><p>The difference with the closing balance appears here.</p>'];
-  const d=Math.round((closing-(parseFloat(clean)||0))*100)/100;
-  if(Math.abs(d)<0.005)return['ok','<div class="top"><span class="ti">&#10003; Amounts match</span><span class="df">Difference: &#8377;0</span></div><p>Cash counted equals the book. All tallied.</p>'];
-  if(d>0)return['up',`<div class="top"><span class="ti">&uarr; Amount Increased!</span><span class="df">Difference: +&#8377;${inr(d)}</span></div><p>Book is &#8377;${inr(d)} more than the cash counted.</p>`];
-  return['dn',`<div class="top"><span class="ti">&darr; Amount Decreased!</span><span class="df">Difference: -&#8377;${inr(-d)}</span></div><p>Book is &#8377;${inr(-d)} less than the cash counted.</p>`];
-}
 function xrowsFor(){S.xr=S.xr||{};if(!S.xr[S.cbRoute]||!S.xr[S.cbRoute].length)S.xr[S.cbRoute]=[{c:'',a:'',n:''}];return S.xr[S.cbRoute]}
 function xrowsHtml(){
   const cs=activeCats();
@@ -1008,15 +1006,10 @@ function xlistHtml(l){
 }
 function cbRoute(cb,closed){
   const l=cb.lines.find(x=>x.route_id===S.cbRoute),m=S.cbMode,v=rview(l,m);
-  const showCash=m!=='upi';
-  const val=S.cashDraft&&S.cashDraft[S.cbRoute]!==undefined?S.cashDraft[S.cbRoute]:(l.cash_in_hand==null?'':l.cash_in_hand);
-  const [cls,html]=noteHtml(l.cash.closing,val);
-  /* a route shows only its own movement: no starting balance, no chain from the previous route */
-  const box=(label,id,sid,value,star)=>`<div class="cbi"><b>${label}${star?' <span class="dr">*</span>':''}</b>${closed?`<span>${value===''?'':inr(value)}</span>`:`<input class="amt" id="${id}" inputmode="numeric" placeholder="Enter amount" value="${esc(value)}"><button class="pri" id="${sid}">Save</button>`}</div>`;
+  /* a route shows only its own movement: no starting balance, no chain, no cash count (the week's Cash in hand is in the top card) */
   const netLbl={cash:'Net cash of this route',upi:'Net UPI of this route',total:'Net of this route'}[m];
   const tab=m==='upi'?'UPI':'cash';
-  return`<div class="lg">${ledger(v,esc(l.name)+' · cash book',fmtDate(cb.week_date),netLbl,true)}
-  ${showCash?box('Cash counted for this route','rc_in','rc_save',val,false)+`<div class="nt ${cls}" id="rc_note" style="margin-top:10px">${html}</div>`:''}</div>
+  return`<div class="lg">${ledger(v,esc(l.name)+' · cash book',fmtDate(cb.week_date),netLbl,true)}</div>
   <div class="lg"><div class="sec"><span>Expenses · ${esc(l.name)}</span><span>${m==='upi'?'UPI':m==='cash'?'Cash':'Total'}</span></div>${xlistHtml(l)}
   ${closed?'':`${xrowsHtml()}<button type="button" class="xadd" id="x_add">+ Add expense</button><button type="button" class="pri xadd" id="x_s">Save expenses (${tab})</button>`}</div>`;
 }
@@ -1024,21 +1017,22 @@ function bindCash(closed){
   const fsb=$('#cb_fs');if(fsb)fsb.onclick=openCbFull;
   document.querySelectorAll('[data-cbm]').forEach(b=>b.onclick=()=>{S.cbMode=b.dataset.cbm;render()});
   document.querySelectorAll('[data-cbr]').forEach(b=>b.onclick=()=>{S.cbRoute=b.dataset.cbr;render()});
-  const ob=document.querySelector('.cbt button.on');if(ob&&ob.scrollIntoView)try{ob.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}
+  /* route buttons: scroll the chosen one to the middle; a soft fade shows when more are hidden at either end */
+  const rt=document.querySelector('#cbr .rt'),pg=$('#cbr');
+  if(rt&&pg){
+    const ob=rt.querySelector('button.on');if(ob)rt.scrollLeft=ob.offsetLeft-(rt.clientWidth-ob.offsetWidth)/2;
+    const fade=()=>{pg.classList.toggle('fr',rt.scrollLeft+rt.clientWidth<rt.scrollWidth-2);pg.classList.toggle('fl',rt.scrollLeft>2)};
+    rt.onscroll=fade;fade();
+  }
   /* the fixed week card sticks just under the page header (same trick as Collect) */
   const hd=document.querySelector('header');if(hd)document.documentElement.style.setProperty('--hh',hd.offsetHeight+'px');
-  const sbc=$('#sb_chg');if(sbc)sbc.onclick=()=>{S.sbEdit=true;render()};
+  const sbi=$('#sb_in');if(sbi)sbi.oninput=()=>{S.wkDraft=S.wkDraft||{};S.wkDraft.sb=sbi.value};
   const sbs=$('#sb_save');if(sbs)sbs.onclick=async()=>{const v=$('#sb_in').value.replace(/[^0-9.]/g,'');if(v===''){toast('Enter the starting balance');return}
-    if(await tryOp({type:'weekSave',first_route_opening:Number(v),week_date:S.snap.week_date},'Starting balance saved')){S.sbEdit=false;render()}};
-  const wci=$('#wc_in');if(wci)wci.oninput=()=>{S.wkDraft=S.wkDraft||{};S.wkDraft.cash=wci.value;const cbk=S.snap.cashbook;const[c,h]=wkTally(cbk,wci.value);const n=$('#wk_bn');n.className='bn '+c;n.innerHTML=h;const t=$('#wk_tc');if(t)t.textContent=wkTc(cbk,wci.value)};
+    if(await tryOp({type:'weekSave',first_route_opening:Number(v),week_date:S.snap.week_date},'Starting balance saved')){if(S.wkDraft)delete S.wkDraft.sb;render()}};
+  const wci=$('#wc_in');if(wci)wci.oninput=()=>{S.wkDraft=S.wkDraft||{};S.wkDraft.cash=wci.value;const[c,h]=wkTally(S.snap.cashbook,wci.value);const n=$('#wk_bn');n.className='bn '+c;n.innerHTML=h};
   const wcs=$('#wc_save');if(wcs)wcs.onclick=async()=>{const v=$('#wc_in').value.replace(/[^0-9.]/g,'');if(v===''){toast('Enter the cash in hand');return}
     if(await tryOp({type:'weekSave',counted_cash:Number(v),week_date:S.snap.week_date},'Cash in hand saved')){if(S.wkDraft)delete S.wkDraft.cash;render()}};
   if(S.cbRoute!=='all'){
-    const l=S.snap.cashbook.lines.find(x=>x.route_id===S.cbRoute);
-    const inp=$('#rc_in');
-    if(inp)inp.oninput=()=>{S.cashDraft=S.cashDraft||{};S.cashDraft[S.cbRoute]=inp.value;const[c,h]=noteHtml(l.cash.closing,inp.value);const n=$('#rc_note');n.className='nt '+c;n.innerHTML=h};
-    const sv=$('#rc_save');if(sv)sv.onclick=async()=>{const v=$('#rc_in').value.replace(/[^0-9.]/g,'');if(v===''){toast('Enter the cash in hand');return}
-      if(await tryOp({type:'routeCash',route_id:S.cbRoute,amount:Number(v)},'Cash in hand saved')){if(S.cashDraft)delete S.cashDraft[S.cbRoute];render()}};
     const rows=xrowsFor();
     document.querySelectorAll('[data-xc]').forEach(e=>e.onchange=()=>{rows[+e.dataset.xc].c=e.value;render()});
     document.querySelectorAll('[data-xa]').forEach(e=>e.oninput=()=>{rows[+e.dataset.xa].a=e.value});
