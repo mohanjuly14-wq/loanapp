@@ -62,8 +62,9 @@ function cashBook_(db, week, did, memo) {
   db.loans.forEach(function (l) { loanRoute[l.loan_id] = l.route_id; });
 
   const isU = function (m) { return m === 'upi'; };
-  let open = wk.first_route_opening;   // total chain (cash + UPI)
-  let openC = wk.first_route_opening;  // cash chain
+  // Routes do not chain: each route shows only its own movement (opening 0, closing = its net), so the route order never changes a figure.
+  // The week's starting balance and closing are worked out for the whole week further down.
+  const first = wk.first_route_opening;
   // A route is shown if it is active, or if it has entries this week. Inactive routes with no entries are left out
   // (their figures would be zero), and routes added after a closed week do not appear in that week.
   const act = {};
@@ -93,16 +94,14 @@ function cashBook_(db, week, did, memo) {
     const exp = sum_(ex, function (x) { return x.amount; });
     const expU = sum_(ex.filter(function (x) { return isU(x.mode); }), function (x) { return x.amount; });
     const rc = (db.routecash || []).filter(function (x) { return x.week_date === week && x.route_id === r.route_id; })[0];
-    const closing = round2_(open + coll + charge - adapu - waived - exp);
+    const closing = round2_(coll + charge - adapu - waived - exp);
     const view = function (o, unused, c_, ch, a_, w_, e_) {
       return { opening: o, collection: c_, charge: ch, adapu: a_, waived: w_, expense: e_, closing: round2_(o + c_ + ch - a_ - w_ - e_) };
     };
-    const cash = view(openC, 0, coll - collU, round2_(charge - chargeU), adapu - adapuU, waived - waivedU, exp - expU);
+    const cash = view(0, 0, coll - collU, round2_(charge - chargeU), adapu - adapuU, waived - waivedU, exp - expU);
     const upiV = view(0, 0, collU, chargeU, adapuU, waivedU, expU);
-    const line = { route_id: r.route_id, name: r.name, opening: open, collection: coll, upi: collU, charge: charge, adapu: adapu, waived: waived, expense: exp, closing: closing,
+    const line = { route_id: r.route_id, name: r.name, opening: 0, collection: coll, upi: collU, charge: charge, adapu: adapu, waived: waived, expense: exp, closing: closing,
                    cash: cash, upi_view: upiV, cash_in_hand: rc ? rc.cash_in_hand : null };
-    open = closing;
-    openC = cash.closing;
     return line;
   });
   const tot = {
@@ -114,15 +113,11 @@ function cashBook_(db, week, did, memo) {
   const allView = function (key, opening, closing) {
     return { opening: opening, collection: sumView(key, 'collection'), charge: sumView(key, 'charge'), adapu: sumView(key, 'adapu'), waived: sumView(key, 'waived'), expense: sumView(key, 'expense'), closing: closing };
   };
-  const first = wk.first_route_opening;
-  const lastOf = function (key) { return lines.length ? lines[lines.length - 1][key].closing : first; };
-  const totalClosing = lines.length ? lines[lines.length - 1].closing : first;
-  const cashClosing = lastOf('cash');
-  // Cash counted is not typed. In an open week it is the "Cash in hand" saved on the LAST route (the total of the week).
-  // In a closed week it is the figure stored when the week was closed.
+  const totalClosing = round2_(first + sum_(lines, function (x) { return x.closing; }));
+  const cashClosing = round2_(first + sumView('cash', 'closing'));
+  // Cash counted is the week's "Cash in hand": typed on the Cash book (open week) or the figure stored when the week was closed.
   const lastLine = lines.length ? lines[lines.length - 1] : null;
-  const lastHand = lastLine && lastLine.cash_in_hand !== null && lastLine.cash_in_hand !== '' && !isNaN(Number(lastLine.cash_in_hand)) ? Number(lastLine.cash_in_hand) : null;
-  const counted = wk.status === 'closed' ? (wk.counted_cash === null ? null : wk.counted_cash) : lastHand;
+  const counted = wk.counted_cash === null || wk.counted_cash === undefined || wk.counted_cash === '' || isNaN(Number(wk.counted_cash)) ? null : Number(wk.counted_cash);
   const cb = {
     week_date: week, status: wk.status, total_opening: first, first_route_opening: first,
     lines: lines, totals: tot,
@@ -579,7 +574,7 @@ function applyOp_(db, op, user, at) {
     Object.assign(w, figs);
     try {
       const cb = cashBook_(db, op.week_date, distOf_(w));
-      if (cb.counted_cash === null) throw new Error('Enter the Cash in hand of the last route first');
+      if (cb.counted_cash === null) throw new Error('Enter the Cash in hand for the week first');
       if (op.expected_diff === undefined || op.expected_diff === null) op.expected_diff = cb.diff;
       else if (Math.abs(cb.diff - Number(op.expected_diff)) > 0.009) {
         throw new Error('Totals changed since you counted (difference is now ' + cb.diff + ', you saw ' + op.expected_diff + '). Check the cash book and close again.');
