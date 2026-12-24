@@ -220,6 +220,15 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 .nt.dn{background:var(--okbg);color:var(--ok)}.nt.dn .df{background:var(--ok);color:var(--card)}
 .nt.ok{background:var(--okbg);color:var(--ok)}.nt.ok .df{background:var(--ok);color:var(--card)}
 .nt.no{background:var(--bg);color:var(--mut)}
+.nt.in{margin:10px 0 0}.src{font-size:12px;color:var(--mut);margin:-1px 0 4px;text-align:right}
+.btnrow{margin-top:12px}.btnrow button{width:100%;padding:10px}.btnrow button:disabled{background:#e9ecef;border-color:#e9ecef;color:#9aa1ab}
+.fst{display:flex;align-items:center;gap:14px;padding:8px 14px;border-top:2px solid var(--bd);background:#fafbfc;flex:0 0 auto}
+.fst .c{display:flex;flex-direction:column;line-height:1.2}.fst .c small{font-size:11px;color:var(--mut)}.fst .c b{font-size:15px}
+.fst .ban{margin-left:auto;display:flex;align-items:center;gap:10px;border-radius:12px;padding:6px 12px}
+.fst .ban .ti{font-weight:700;font-size:14px}.fst .ban p{margin:0;font-size:11px}
+.fst .ban .df{border-radius:8px;padding:2px 9px;font-size:12px;font-weight:700;color:#fff}
+.fst .ban.up{background:var(--badbg);color:var(--bad)}.fst .ban.up .df{background:var(--bad)}
+.fst .ban.dn,.fst .ban.ok{background:var(--okbg);color:var(--ok)}.fst .ban.dn .df,.fst .ban.ok .df{background:var(--ok)}
 .cbi{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--bd)}
 .cbi b{font-size:14px;flex:1}
 .cbi input{width:130px}
@@ -235,7 +244,7 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=35"></script>
+<script src="shared.js?v=36"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -848,6 +857,14 @@ function ledger(v,title,date,closeLabel){
   <div class="clo"><span>${closeLabel}</span><span>${inr(v.closing)}</span></div>`;
 }
 const MODE_CLOSE={cash:'Cash closing',upi:'UPI closing',total:'Closing balance'};
+/* Tally of the week. Cash counted is NOT typed: it is the Cash in hand saved on the last route (the total of the week). */
+function tallyInfo(cb){
+  if(cb.counted_cash==null)return null;
+  const d=cb.diff;
+  if(Math.abs(d)<0.005)return{cls:'ok',ti:'&#10003; Tallied',df:'Difference &#8377;0',tx:'Cash counted equals the book.',sh:'Cash counted equals the book'};
+  if(d>0)return{cls:'dn',ti:'&#9650; Surplus',df:'+&#8377;'+inr(d),tx:'Cash counted is &#8377;'+inr(d)+' more than the book.',sh:'&#8377;'+inr(d)+' more than the book'};
+  return{cls:'up',ti:'&#9660; Shortfall',df:'&minus;&#8377;'+inr(-d),tx:'Cash counted is &#8377;'+inr(-d)+' less than the book.',sh:'&#8377;'+inr(-d)+' less than the book'};
+}
 function cbAll(cb,closed){
   const m=S.cbMode,t=cb.totals;
   const all=m==='cash'?cb.all.cash:m==='upi'?cb.all.upi_view:{opening:cb.total_opening,collection:t.collection,charge:t.charge,adapu:t.adapu,waived:t.waived,expense:t.expense,closing:cb.total_closing};
@@ -859,14 +876,20 @@ function cbAll(cb,closed){
     ${band('Debit (out)')}${line('Loans given','adapu','dr')}${line('Waived','waived','dr')}${line('Expense','expense','dr')}
     <tr class="cl"><td>${MODE_CLOSE[m]}</td>${cols.map(x=>`<td class="${x.all?'all':''}">${inr(x.v.closing)}</td>`).join('')}</tr></table>`;
   S.fsTable=table;
-  const dv=cb.diff;
+  const ti=tallyInfo(cb),lr=cb.last_route,has=cb.counted_cash!=null;
+  const banner=!has?`<div class="nt no in"><div class="top"><span class="ti">Enter Cash in hand</span></div><p>Open the ${lr?`<b data-cbr="${esc(lr.route_id)}" style="color:var(--pri);cursor:pointer">${esc(lr.name)} tab &rsaquo;</b>`:'last route'} and save its Cash in hand. It appears here by itself.</p></div>`
+    :`<div class="nt ${ti.cls} in"><div class="top"><span class="ti">${ti.ti}</span><span class="df">${ti.df}</span></div><p>${ti.tx}</p></div>`;
+  /* the same details, pinned at the bottom of the Full screen table */
+  S.fsTally=m==='upi'?`<div class="fst"><div class="c"><small>UPI closing</small><b>${inr(cb.all.upi_view.closing)}</b></div><span class="sub" style="margin-left:auto">UPI is checked against the bank statement</span></div>`
+    :`<div class="fst"><div class="c"><small>Cash closing (book)</small><b>${inr(cb.cash_closing)}</b></div><div class="c"><small>Cash counted &#128274;${lr?' · '+esc(lr.name):''}</small><b>${has?inr(cb.counted_cash):'<span style="color:var(--mut)">not entered</span>'}</b></div>${ti?`<div class="ban ${ti.cls}"><div><div class="ti">${ti.ti}</div><p>${ti.sh}</p></div><span class="df">${ti.df}</span></div>`:''}</div>`;
   const tally=m==='upi'?`<div class="lg"><div class="sec">UPI check</div><div class="pad"><p class="sub" style="margin:0">UPI is checked against the bank statement, not the cash bag. Week UPI closing: ${inr(cb.all.upi_view.closing)}.</p></div></div>`:
   `<div class="lg"><div class="sec">Tally check · cash only</div><div class="pad">
-  <div class="kv"><span>Cash closing</span><span>${inr(cb.cash_closing)}</span></div>
-  <div class="kv"><span>Cash counted</span>${closed?`<span>${inr(cb.counted_cash||0)}</span>`:`<input class="amt" id="h_cc" style="width:120px" inputmode="numeric" value="${cb.counted_cash==null?'':cb.counted_cash}">`}</div>
-  <div class="kv t"><span>Difference</span><b style="color:var(--${dv===0?'ok':'bad'})">${dv==null?'enter counted cash':(dv===0?'0 · tallied':inr(dv)+' · not tallied')}</b></div>
-  ${closed?`<p class="sub">Closed by ${esc(cb.closed_by)} ${esc(cb.closed_at)}${cb.note?' · '+esc(cb.note):''}</p>`:`<label>Note (needed if not tallied)</label><input id="h_n" value="${esc(cb.note||'')}"><div class="row" style="margin-top:12px"><button id="h_sv" style="flex:1">Save figures</button><button class="pri" id="h_cl" style="flex:1">Close week</button></div>`}
-  ${closed&&S.user.role==='admin'?'<div style="margin-top:12px"><button id="h_ro">Reopen week</button></div>':''}</div></div>`;
+  <div class="kv"><span>Cash closing (book)</span><span>${inr(cb.cash_closing)}</span></div>
+  <div class="kv"><span>Cash counted</span>${has?`<b>${inr(cb.counted_cash)} &#128274;</b>`:`<b style="color:var(--mut)">not entered &#128274;</b>`}</div>
+  ${has&&lr?`<div class="src">from Cash in hand · ${esc(lr.name)} (last route)</div>`:''}
+  ${banner}
+  ${closed?`<p class="sub" style="margin-top:10px">Closed by ${esc(cb.closed_by)} ${esc(cb.closed_at)}${cb.note?' · '+esc(cb.note):''}</p>`:`<div class="btnrow"><button class="pri" id="h_cl" ${has?'':'disabled'}>Close week</button></div>`}
+  ${closed&&S.user.role==='admin'?'<div class="btnrow"><button id="h_ro">Reopen week</button></div>':''}</div></div>`;
   return`<div class="lg">${ledger(all,'All routes · cash book',fmtDate(cb.week_date),MODE_CLOSE[m])}</div>
   <div class="lg"><div class="sec" style="display:flex;justify-content:space-between;align-items:center"><span>By route · swipe sideways</span><button type="button" id="cb_fs" class="sm">Full screen</button></div><div class="wrapx">${table}</div></div>${tally}`;
 }
@@ -875,7 +898,7 @@ function openCbFull(){
   if($('#cbfs')||!S.fsTable)return;
   const cb=S.snap.cashbook;
   const el=document.createElement('div');el.id='cbfs';el.className='fsov';
-  el.innerHTML=`<div class="fsh"><b>All routes · ${fmtDate(cb.week_date)} · ${({cash:'Cash',upi:'UPI',total:'Total'})[S.cbMode]||'Total'}</b><button type="button" id="cbfs_x" class="sm">Close &times;</button></div><div class="wrapx">${S.fsTable.replace(/ data-cbr="[^"]*"/g,'').replace(/ style="cursor:pointer"/g,'')}</div>`;
+  el.innerHTML=`<div class="fsh"><b>All routes · ${fmtDate(cb.week_date)} · ${({cash:'Cash',upi:'UPI',total:'Total'})[S.cbMode]||'Total'}</b><button type="button" id="cbfs_x" class="sm">Close &times;</button></div><div class="wrapx">${S.fsTable.replace(/ data-cbr="[^"]*"/g,'').replace(/ style="cursor:pointer"/g,'')}</div>${S.fsTally||''}`;
   document.body.appendChild(el);
   try{history.pushState({k:navLast,fs:1},'')}catch(e){}
   let gone=false,onPop,onFs;
@@ -932,8 +955,6 @@ function cbRoute(cb,closed){
   <div class="lg"><div class="sec"><span>Expenses · ${esc(l.name)}</span><span>${m==='upi'?'UPI':m==='cash'?'Cash':'Total'}</span></div>${xlistHtml(l)}
   ${closed?'':`${xrowsHtml()}<button type="button" class="xadd" id="x_add">+ Add expense</button><button type="button" class="pri xadd" id="x_s">Save expenses (${tab})</button>`}</div>`;
 }
-function figs(){
-  return{counted_cash:$('#h_cc')&&$('#h_cc').value!==''?Number($('#h_cc').value):null,week_date:S.snap.week_date}}
 function bindCash(closed){
   const fsb=$('#cb_fs');if(fsb)fsb.onclick=openCbFull;
   document.querySelectorAll('[data-cbm]').forEach(b=>b.onclick=()=>{S.cbMode=b.dataset.cbm;render()});
@@ -962,10 +983,9 @@ function bindCash(closed){
       if(ok===todo.length){S.xr[S.cbRoute]=[];toast(ok+' expense'+(ok>1?'s':'')+' saved');render()}else{S.xr[S.cbRoute]=todo.slice(ok);render()}};
     return}
   if(closed){const b=$('#h_ro');if(b)b.onclick=async()=>{if(!confirm('Reopen this week?'))return;await tryOp({type:'weekReopen',week_date:S.snap.week_date},'Week reopened')};return}
-  if(!$('#h_sv'))return;
-  $('#h_sv').onclick=()=>tryOp(Object.assign(figs(),{type:'weekSave'}),'Saved');
+  if(!$('#h_cl'))return;
   $('#h_cl').onclick=async()=>{if(!confirm('Close this week? Entries will be locked.'))return;
-    await tryOp(Object.assign(figs(),{type:'weekClose',note:$('#h_n').value}),'Week closed')};
+    await tryOp({type:'weekClose',week_date:S.snap.week_date},'Week closed')};
 }
 
 /* ---- queue ---- */

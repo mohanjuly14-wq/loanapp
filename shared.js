@@ -118,12 +118,17 @@ function cashBook_(db, week, did, memo) {
   const lastOf = function (key) { return lines.length ? lines[lines.length - 1][key].closing : first; };
   const totalClosing = lines.length ? lines[lines.length - 1].closing : first;
   const cashClosing = lastOf('cash');
-  const counted = wk.counted_cash === null ? null : wk.counted_cash;
+  // Cash counted is not typed. In an open week it is the "Cash in hand" saved on the LAST route (the total of the week).
+  // In a closed week it is the figure stored when the week was closed.
+  const lastLine = lines.length ? lines[lines.length - 1] : null;
+  const lastHand = lastLine && lastLine.cash_in_hand !== null && lastLine.cash_in_hand !== '' && !isNaN(Number(lastLine.cash_in_hand)) ? Number(lastLine.cash_in_hand) : null;
+  const counted = wk.status === 'closed' ? (wk.counted_cash === null ? null : wk.counted_cash) : lastHand;
   const cb = {
     week_date: week, status: wk.status, total_opening: first, first_route_opening: first,
     lines: lines, totals: tot,
     all: { cash: allView('cash', first, cashClosing), upi_view: allView('upi_view', 0, sumView('upi_view', 'closing')) },
-    total_closing: totalClosing, upi_total: tot.upi, cash_closing: cashClosing, counted_cash: wk.counted_cash,
+    total_closing: totalClosing, upi_total: tot.upi, cash_closing: cashClosing, counted_cash: counted,
+    last_route: lastLine ? { route_id: lastLine.route_id, name: lastLine.name } : null,
     expected_cash: counted === null ? null : counted,
     diff: counted === null ? null : round2_(counted - cashClosing),
     note: wk.note, closed_by: wk.closed_by, closed_at: wk.closed_at
@@ -558,14 +563,13 @@ function applyOp_(db, op, user, at) {
     Object.assign(w, figs);
     try {
       const cb = cashBook_(db, op.week_date, distOf_(w));
-      if (cb.counted_cash === null) throw new Error('Enter the counted cash first');
+      if (cb.counted_cash === null) throw new Error('Enter the Cash in hand of the last route first');
       if (op.expected_diff === undefined || op.expected_diff === null) op.expected_diff = cb.diff;
       else if (Math.abs(cb.diff - Number(op.expected_diff)) > 0.009) {
         throw new Error('Totals changed since you counted (difference is now ' + cb.diff + ', you saw ' + op.expected_diff + '). Check the cash book and close again.');
       }
       const note = String(op.note || '').slice(0, 300);
-      if (Math.abs(cb.diff) > 0.009 && !note.trim()) throw new Error('Accounts do not tally (' + cb.diff + '). Add a note to close.');
-      const vals = Object.assign({}, figs, { diff: cb.diff, status: 'closed', closed_by: user.user_id, closed_at: at, note: note });
+      const vals = Object.assign({}, figs, { counted_cash: cb.counted_cash, diff: cb.diff, status: 'closed', closed_by: user.user_id, closed_at: at, note: note });
       Object.assign(w, vals);
       fx.push({ t: 'weekSet', week: op.week_date, did: distOf_(w), vals: vals });
     } catch (e) { Object.assign(w, old); throw e; }
