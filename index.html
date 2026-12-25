@@ -294,12 +294,17 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 .xe button.delo{border-color:#b3261e;background:#b3261e;color:#fff}
 .xe .cf{margin-top:10px;background:rgba(226,75,74,.12);border:1px solid #E24B4A;border-radius:10px;padding:10px;font-size:13.5px}
 .xe .cf b{display:block;margin-bottom:8px}.xe .cf .bt{margin-top:0}
+.tk{display:flex;gap:10px;align-items:center;border:1.5px solid var(--k,#185FA5);border-radius:10px;padding:9px 10px;margin:6px 0 4px;background:var(--bg);cursor:pointer}
+.tk .bx{width:20px;height:20px;border:2px solid var(--k,#185FA5);border-radius:5px;background:var(--card);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;line-height:1}
+.tk.on .bx{background:var(--k,#185FA5)}
+.tk b{display:block;font-size:14px}.tk small{color:var(--mut);font-size:11.5px}
+.tk .adm{font-size:10.5px;font-weight:400;color:var(--mut);border:1px solid var(--bd);border-radius:6px;padding:0 5px;margin-left:6px}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=40"></script>
+<script src="shared.js?v=41"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -309,6 +314,8 @@ const inr=n=>(n<0?'-':'')+Math.abs(Math.round(n*100)/100).toLocaleString('en-IN'
 const uid=()=>(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(16).slice(2)).replace(/[^\w-]/g,'');
 const nowStr=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())};
 const fmtDate=s=>{if(!s)return'';const [y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const prevWeek=s=>new Date(Date.parse(s)-604800000).toISOString().slice(0,10);
+
 const clone=o=>JSON.parse(JSON.stringify(o));
 let lastSeq=0;
 const nextSeq=()=>{lastSeq=Math.max(lastSeq+1,Date.now()*1000);return lastSeq};
@@ -848,6 +855,8 @@ function newLoanModal(){
   const sn=S.snap,st=sn.settings;
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="sheet"><h1 style="font-size:17px">New loan · ${esc(sn.district||'')}</h1>
+  ${S.user&&S.user.role==='admin'?`<div class="tk" id="n_tk"><span class="bx"></span><span><b>Already accounted earlier<span class="adm">admin</span></b><small>Loan given in an earlier week, money already in the books</small></span></div>
+  <div id="n_dtb" style="display:none"><label>Loan given on (date)</label><input type="date" id="n_dt" max="${esc(sn.week_date)}" value="${esc(prevWeek(sn.week_date))}"></div>`:''}
   ${S.nlPick?`<label>Route</label><select id="n_r">${sn.routes.map(r=>`<option value="${r.route_id}" ${r.route_id===S.route?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`:''}
   <label>Customer name</label><input id="n_name"><label>Agent</label><input id="n_a">
   ${phoneFields('n_',[])}
@@ -870,13 +879,19 @@ function newLoanModal(){
   if(S.nlPick&&$('#n_r'))$('#n_r').onchange=fillPos;
   fillPos();
   $('#n_x').onclick=()=>{S.nlPick=false;m.remove()};
+  /* Already accounted earlier (admin): date box on, charge / waive off / Cash-UPI hidden, nothing goes into any week's cash book */
+  let acc=false;
+  const tk=$('#n_tk');
+  const hideBits=[$('#n_c').parentElement,$('#n_v').parentElement,$('#n_ma').parentElement,$('#n_s3').parentElement,$('#n_s4').parentElement,$('#n_s5').parentElement];
+  if(tk)tk.onclick=()=>{acc=!acc;tk.classList.toggle('on',acc);tk.querySelector('.bx').textContent=acc?'✓':'';$('#n_dtb').style.display=acc?'':'none';hideBits.forEach(e=>e.style.display=acc?'none':'');$('#n_e').textContent=''};
   $('#n_s').onclick=async()=>{
     if(S.nlPick&&$('#n_r'))S.route=$('#n_r').value;
     const c=$('#n_name').value.trim(),f=read();
     if(!c){$('#n_e').textContent='Enter the customer name';return}
     if(!(f.principal>0)){$('#n_e').textContent='Enter the loan amount';return}
     const where=pos==='first'?{place:'first'}:pos==='after'?{after_loan_id:$('#n_pa').value}:{};
-    if(await tryOp(Object.assign({type:'loan',route_id:S.route,customer:c,agent:$('#n_a').value.trim(),phones:readPh()},where,f),'Loan saved')){S.nlPick=false;m.remove()}
+    const old=acc?{accounted:true,start_date:$('#n_dt').value,charge:0,waived:0}:{};if(acc&&!$('#n_dt').value){$('#n_e').textContent='Enter the date the loan was given';return}
+    if(await tryOp(Object.assign({type:'loan',route_id:S.route,customer:c,agent:$('#n_a').value.trim(),phones:readPh()},where,f,old),'Loan saved')){S.nlPick=false;m.remove()}
     else $('#n_e').textContent=S.toast;
   };
 }
@@ -1092,7 +1107,7 @@ function opLabel(o){
   const nm=id=>{const l=S.db&&S.db.loans.find(x=>x.loan_id===id);return l?l.customer:id};
   switch(o.type){
     case 'payment':return['Payment · '+nm(o.loan_id),inr(o.amount)+' '+(o.mode==='upi'?'UPI':'cash')];
-    case 'loan':return['New loan · '+o.customer,inr(o.principal)+(o.close_loan_id?' · closes old loan':'')];
+    case 'loan':return['New loan · '+o.customer+(o.accounted?' · earlier loan':''),inr(o.principal)+(o.close_loan_id?' · closes old loan':'')];
     case 'expense':return['Expense'+(o.category?' · '+o.category:'')+(o.mode==='upi'?' · UPI':''),inr(o.amount)+(o.note?' · '+o.note:'')];
     case 'expenseEdit':return['Edit expense'+(o.category?' · '+o.category:''),inr(o.amount)+(o.note?' · '+o.note:'')];
     case 'expenseDelete':return['Delete expense',''];

@@ -382,10 +382,17 @@ function applyOp_(db, op, user, at) {
     const weekly = Number(op.weekly_amt) > 0 ? Number(op.weekly_amt) : round2_(payable / s.loan_weeks);
     const waived = Math.min(Math.max(Number(op.waived) || 0, 0), charge);
     const closeId = String(op.close_loan_id || '');
+    // Already accounted in an earlier week (admin only): saved like an Excel loan, with its own start date and NO disbursement row, so no week's cash book changes.
+    const acc = op.accounted === true;
+    if (acc) {
+      if (user.role !== 'admin') throw new Error('Only admin can enter an already accounted loan');
+      if (!isDate_(op.start_date)) throw new Error('Enter the date the loan was given');
+      if (op.start_date > op.week_date) throw new Error('The loan date cannot be after this week');
+    }
     if (closeId) closeCheck_(db, closeId, user);
     const lid = 'N' + id.replace(/[^\w]/g, '').slice(0, 14);
     if (loanOf(lid)) throw new Error('Duplicate loan');
-    const loan = { loan_id: lid, route_id: op.route_id, customer: customer, agent: String(op.agent || '').trim(), start_date: op.week_date, weekly_amt: weekly, payable: payable, status: 'open', note: '', phone: cleanPhone_(Array.isArray(op.phones) ? op.phones[0] : op.phone), phone2: (Array.isArray(op.phones) ? op.phones.slice(1) : []).map(cleanPhone_).filter(Boolean).join(',') };
+    const loan = { loan_id: lid, route_id: op.route_id, customer: customer, agent: String(op.agent || '').trim(), start_date: acc ? op.start_date : op.week_date, weekly_amt: weekly, payable: payable, status: 'open', note: '', phone: cleanPhone_(Array.isArray(op.phones) ? op.phones[0] : op.phone), phone2: (Array.isArray(op.phones) ? op.phones.slice(1) : []).map(cleanPhone_).filter(Boolean).join(',') };
     const dis = { entry_id: id, loan_id: lid, week_date: op.week_date, adapu: principal, waived: waived, charge: charge, entered_by: user.user_id, entered_at: at, adapu_mode: op.adapu_mode === 'upi' ? 'upi' : 'cash', charge_mode: op.charge_mode === 'upi' ? 'upi' : 'cash' };
     // Position in the route: right after another customer's loan (a clone: the old loan) or at the top. No position = the end of the route.
     const afterId = String(op.after_loan_id || ''), atTop = op.place === 'first';
@@ -403,8 +410,8 @@ function applyOp_(db, op, user, at) {
       ord.forEach(function (x, i) { nums[x] = i + 1; });
     }
     db.loans.push(loan);
-    db.dis.push(dis);
-    fx.push({ t: 'append', tab: 'Loans', row: loan }, { t: 'append', tab: 'LoanDisbursements', row: dis });
+    if (!acc) db.dis.push(dis);
+    fx.push({ t: 'append', tab: 'Loans', row: loan }); if (!acc) fx.push({ t: 'append', tab: 'LoanDisbursements', row: dis });
     if (closeId) {
       loanOf(closeId).status = 'closed';
       fx.push({ t: 'loanStatus', loan_id: closeId, status: 'closed' });
