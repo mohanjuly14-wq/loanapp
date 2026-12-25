@@ -304,7 +304,7 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=41"></script>
+<script src="shared.js?v=42"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -558,7 +558,7 @@ function collectView(closed){
   const inRoute=sn.loans.filter(l=>l.route_id===S.route);
   const paidC=l=>!l.inactive&&l.entries.some(e=>e.mode!=='upi'),paidU=l=>!l.inactive&&l.entries.some(e=>e.mode==='upi');
   /* New loan = loans given in the app during the week being viewed (rows loaded from Excel are not counted, same as the Updated screen) */
-  const newIds=new Set(((S.db&&S.db.dis)||[]).filter(x=>x.week_date===sn.week_date&&String(x.entry_id).indexOf('IMP-')!==0).map(x=>x.loan_id));
+  const newIds=new Set(((S.db&&S.db.dis)||[]).filter(x=>x.week_date===sn.week_date&&!isAcc_(x)&&String(x.entry_id).indexOf('IMP-')!==0).map(x=>x.loan_id));
   const isNew=l=>newIds.has(l.loan_id);
   const FIL=[['all','All',inRoute.length,''],['nw','New loan',inRoute.filter(isNew).length,'nl'],['pc','Paid - Cash',inRoute.filter(paidC).length,'pc'],['pu','Paid - UPI',inRoute.filter(paidU).length,'pu'],['np','Not paid',inRoute.filter(l=>!l.inactive&&!l.entries.length).length,'np'],['in','Inactive',inRoute.filter(l=>l.inactive).length,'in']];
   const fpills=FIL.map(f=>`<button data-f="${f[0]}" class="fp ${f[3]} ${S.filter===f[0]?'on':''}">${f[1]} (${f[2]})</button>`).join('')+(S.filter==='od'?`<button data-f="all" class="fp on od">Overdue &times;</button>`:'');
@@ -650,7 +650,7 @@ function updatedList(){
   const imp=id=>String(id||'').indexOf('IMP-')===0; /* rows loaded from Excel are not shown here */
   (db.payments||[]).forEach(p=>{const l=loanOf[p.loan_id];if(!l||imp(p.entry_id)||!routeOn[l.route_id]||p.week_date!==week||p.amount<=0)return;
     out.push({k:'c',at:p.entered_at||'',route:routeName[l.route_id]||'',who:l.customer,loan:l.loan_id,mode:p.mode,amt:p.amount,undone:!!undone[p.entry_id]})});
-  (db.dis||[]).forEach(x=>{const l=loanOf[x.loan_id];if(!l||imp(x.entry_id)||!routeOn[l.route_id]||x.week_date!==week)return;
+  (db.dis||[]).forEach(x=>{const l=loanOf[x.loan_id];if(!l||imp(x.entry_id)||isAcc_(x)||!routeOn[l.route_id]||x.week_date!==week)return;
     out.push({k:'l',at:x.entered_at||'',route:routeName[l.route_id]||'',who:l.customer,loan:l.loan_id,mode:x.adapu_mode,amt:x.adapu,undone:false})});
   const xgone=new Set((db.exp||[]).filter(x=>x.amount<0&&x.replaces_entry_id).map(x=>x.replaces_entry_id));
   (db.exp||[]).forEach(x=>{if(imp(x.entry_id)||!routeOn[x.route_id]||x.week_date!==week||x.amount<=0||xgone.has(x.entry_id))return;
@@ -1387,11 +1387,14 @@ function editModal(id,focusPhone){
   const adm=S.user.role==='admin',st=h.stored;
   const routeSel=`<select id="e_r">${sn.routes.map(r=>`<option value="${r.route_id}" ${r.route_id===h.route_id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
   const P0=st?st.adapu:h.suggest_principal,I0=Math.round((h.payable-P0)*100)/100;
+  /* Already accounted earlier (admin): a loan entered in the app can be ticked so its loan amount and charge leave that week's cash book; the date the loan was given can be set */
+  const accOn=!!(st&&st.accounted),sd=h.start_date||'',dtVal=(!accOn&&st&&sd===st.week_date)?prevWeek(sd):sd;
+  const accBlock=adm?(st?`<div class="tk${accOn?' on':''}" id="e_tk"><span class="bx">${accOn?'✓':''}</span><span><b>Already accounted earlier<span class="adm">admin</span></b><small>Loan given in an earlier week, money already in the books</small></span></div><div id="e_dtb" style="display:${accOn?'':'none'}"><label>Loan given on (date)</label><input type="date" id="e_dt" value="${esc(dtVal)}"></div>`:`<label>Loan given on (date)</label><input type="date" id="e_dt" value="${esc(sd)}">`):'';
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="sheet"><h1 style="font-size:17px">Edit loan details</h1>
   <label>Customer name</label><input id="e_name" value="${esc(h.customer)}">
   <label>Agent</label><input id="e_a" value="${esc(h.agent||'')}">
-  ${adm?`<label>Route</label>${routeSel}
+  ${adm?`<label>Route</label>${routeSel}${accBlock}
   <p class="sub" style="margin:14px 0 0;font-weight:700;text-transform:uppercase">Loan (as entered at the start)</p>${loanFields('','e_',!st)}
   <div class="kv" style="margin-top:8px"><span>Paid so far</span><span>${inr(h.paid)}</span></div>
   <div class="kv"><span>Balance now</span><span id="e_bal"></span></div>
@@ -1403,7 +1406,7 @@ function editModal(id,focusPhone){
   <div class="err" id="e_e"></div>
   <div class="row" style="margin-top:12px"><button id="e_x" style="flex:1">Cancel</button><button class="pri" id="e_s" style="flex:1">Save changes</button></div></div>`;
   document.body.appendChild(m);
-  let readF=null;
+  let readF=null,acc=accOn;
   if(adm){
     const set=(k,v)=>{$('#e_'+k).value=v};
     set('p',P0);set('i',I0);set('w',h.weekly_amt);
@@ -1412,6 +1415,9 @@ function editModal(id,focusPhone){
     readF=bindLoanFields('e_',sn.settings,true);
     const bal=()=>{const f=readF();$('#e_bal').textContent=inr(f.principal+f.interest-h.paid)};
     ['p','i'].forEach(k=>$('#e_'+k).addEventListener('input',bal));bal();
+    if(st&&$('#e_tk')){const hb=['c','v','ma','s3','s4','s5'].map(k=>$('#e_'+k).parentElement),etk=$('#e_tk');
+      const show=()=>{etk.classList.toggle('on',acc);etk.querySelector('.bx').textContent=acc?'✓':'';$('#e_dtb').style.display=acc?'':'none';hb.forEach(e=>e.style.display=acc?'none':'')};
+      etk.onclick=()=>{acc=!acc;$('#e_e').textContent='';show()};show()}
   }
   const readPh=bindPhones('e_');
   if(focusPhone){const p=$('#e_ph0');if(p)setTimeout(()=>{try{p.focus()}catch(e){}},50)}
@@ -1432,6 +1438,9 @@ function editModal(id,focusPhone){
       const f=readF();
       if(!(f.principal>0)){$('#e_e').textContent='Enter the loan amount';return}
       if(f.principal!==P0||f.interest!==I0){op.principal=f.principal;op.interest=f.interest}
+      const dt=$('#e_dt')?$('#e_dt').value:'';
+      if(st){if(acc!==accOn)op.accounted=acc;if(acc){if(!dt){$('#e_e').textContent='Enter the date the loan was given';return}if(dt!==sd)op.start_date=dt}}
+      else if(dt&&dt!==sd)op.start_date=dt;
       if(st){
         if(f.charge!==st.charge)op.charge=f.charge;
         if(f.waived!==(Number(st.waived)||0))op.waived=f.waived;

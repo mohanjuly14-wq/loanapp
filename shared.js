@@ -11,6 +11,8 @@ function weeksElapsed_(week, start) {
 /* ---- districts: every route, week and route order belongs to a district. Old rows without one are District 1 (D1). ---- */
 function isOn_(v) { return String(v == null ? '' : v).toLowerCase() !== 'false'; }
 function isInactive_(l) { return String(l && l.inactive == null ? '' : l.inactive).toLowerCase() === 'true'; }
+function isAcc_(x) { return String(x && x.accounted == null ? '' : x.accounted).toLowerCase() === 'true'; }   // loan amount and charge already in the books: left out of the cash book
+
 function distOf_(x) { return (x && x.district_id) ? x.district_id : 'D1'; }
 function routeOf_(db, rid) { return db.routes.filter(function (r) { return r.route_id === rid; })[0]; }
 function routeDist_(db, rid) { const r = routeOf_(db, rid); return r ? distOf_(r) : ''; }
@@ -69,7 +71,7 @@ function cashBook_(db, week, did, memo) {
   // (their figures would be zero), and routes added after a closed week do not appear in that week.
   const act = {};
   db.payments.forEach(function (p) { if (p.week_date === week && loanRoute[p.loan_id]) act[loanRoute[p.loan_id]] = 1; });
-  db.dis.forEach(function (x) { if (x.week_date === week && loanRoute[x.loan_id]) act[loanRoute[x.loan_id]] = 1; });
+  db.dis.forEach(function (x) { if (x.week_date === week && !isAcc_(x) && loanRoute[x.loan_id]) act[loanRoute[x.loan_id]] = 1; });
   db.exp.forEach(function (x) { if (x.week_date === week) act[x.route_id] = 1; });
   (db.routecash || []).forEach(function (x) { if (x.week_date === week) act[x.route_id] = 1; });
   const saved = savedOrder_(db, week, did);
@@ -83,7 +85,7 @@ function cashBook_(db, week, did, memo) {
     const pay = db.payments.filter(function (p) { return p.week_date === week && loanRoute[p.loan_id] === r.route_id; });
     const collU = sum_(pay.filter(function (p) { return p.mode === 'upi'; }), function (p) { return p.amount; });
     const coll = sum_(pay, function (p) { return p.amount; });
-    const dis = db.dis.filter(function (x) { return x.week_date === week && loanRoute[x.loan_id] === r.route_id; });
+    const dis = db.dis.filter(function (x) { return x.week_date === week && !isAcc_(x) && loanRoute[x.loan_id] === r.route_id; });
     const adapu = sum_(dis, function (x) { return x.adapu; });
     const adapuU = sum_(dis.filter(function (x) { return isU(x.adapu_mode); }), function (x) { return x.adapu; });
     const waived = sum_(dis, function (x) { return x.waived; });
@@ -262,7 +264,7 @@ function loanHistory_(db, loanId) {
     inactive: isInactive_(l), inactive_by: l.inactive_by || '', inactive_at: l.inactive_at || '',
     elapsed: weeksElapsed_(lastWeek, l.start_date),
     given: dis.map(function (x) { return { week_date: x.week_date, adapu: x.adapu, waived: x.waived, charge: round2_(chargeOf_(x, db.settings.charge_pct)) }; }),
-    stored: own ? { week_date: own.week_date, adapu: own.adapu, waived: own.waived || 0, charge: round2_(chargeOf_(own, db.settings.charge_pct)), adapu_mode: own.adapu_mode === 'upi' ? 'upi' : 'cash', charge_mode: own.charge_mode === 'upi' ? 'upi' : 'cash' } : null,
+    stored: own ? { week_date: own.week_date, adapu: own.adapu, waived: own.waived || 0, charge: round2_(chargeOf_(own, db.settings.charge_pct)), adapu_mode: own.adapu_mode === 'upi' ? 'upi' : 'cash', charge_mode: own.charge_mode === 'upi' ? 'upi' : 'cash', accounted: isAcc_(own) } : null,
     lines: lines
   };
 }
@@ -469,7 +471,7 @@ function applyOp_(db, op, user, at) {
     }
     // Money values as entered at the start (admin only). A loan entered in the app has its own disbursement row; an Excel-imported loan has only the payable.
     let own = null, dvals = null;
-    if (['principal', 'interest', 'charge', 'waived', 'adapu_mode', 'charge_mode'].some(function (k) { return op[k] !== undefined; })) {
+    if (['principal', 'interest', 'charge', 'waived', 'adapu_mode', 'charge_mode', 'accounted', 'start_date'].some(function (k) { return op[k] !== undefined; })) {
       if (user.role !== 'admin') throw new Error('Only admin can change the loan amounts');
       own = db.dis.filter(function (x) { return x.loan_id === l.loan_id && String(x.entry_id).indexOf('IMP-') !== 0; })[0] || null;
       const nonNeg = function (v, what) { const n = Number(v); if (!(n >= 0) || n > 10000000) throw new Error('Bad ' + what); return round2_(n); };
@@ -494,6 +496,18 @@ function applyOp_(db, op, user, at) {
         if (op.adapu_mode !== undefined) dvals.adapu_mode = op.adapu_mode === 'upi' ? 'upi' : 'cash';
         if (op.charge_mode !== undefined) dvals.charge_mode = op.charge_mode === 'upi' ? 'upi' : 'cash';
       }
+      // Date the loan was given (an earlier week), and "already accounted earlier": the stored loan amount and charge stop counting in the cash book of the week the loan was entered.
+      if (op.start_date !== undefined) {
+        if (!isDate_(op.start_date)) throw new Error('Enter the date the loan was given');
+        const wks = weeksOf_(db, routeDist_(db, l.route_id) || 'D1');
+        if (wks.length && op.start_date > wks[wks.length - 1].week_date) throw new Error('The loan date cannot be after the latest week');
+        vals.start_date = op.start_date;
+      }
+      if (op.accounted !== undefined) {
+        if (!own) throw new Error('This loan has no stored loan amount, so it is already outside the cash book');
+        (dvals = dvals || {}).accounted = op.accounted === true ? 'TRUE' : '';
+      }
+
       // These numbers sit in the cash book of the week the loan was given, so that week must still be open.
       if (dvals && own) needOpenWeek_(db, own.week_date, routeDist_(db, l.route_id) || 'D1');
     }
