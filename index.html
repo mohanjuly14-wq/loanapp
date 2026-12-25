@@ -281,12 +281,20 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 .xli small{display:block;color:var(--mut)}
 .xtg{font-size:11px;color:var(--mut);margin-left:6px}
 .xadd{margin:4px 12px 8px;width:calc(100% - 24px)}
+.xli{align-items:center}
+.xr{display:flex;align-items:center;gap:10px}
+.xbt{border:1px solid var(--bd);border-radius:8px;padding:3px 9px;font-size:12.5px;color:var(--pri);background:var(--card)}
+.xtg.xed{border:1px solid var(--bd);border-radius:6px;padding:0 5px;background:var(--bg)}
+.xe{padding:10px 12px;border-bottom:1px solid var(--bd);background:var(--bg)}
+.xe .hd{font-size:12px;color:var(--mut)}
+.xe select,.xe input{width:100%;box-sizing:border-box;margin-top:6px}
+.xe .bt{display:flex;gap:8px;margin-top:10px}.xe .bt button{flex:1}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=38"></script>
+<script src="shared.js?v=39"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -632,7 +640,8 @@ function updatedList(){
     out.push({k:'c',at:p.entered_at||'',route:routeName[l.route_id]||'',who:l.customer,loan:l.loan_id,mode:p.mode,amt:p.amount,undone:!!undone[p.entry_id]})});
   (db.dis||[]).forEach(x=>{const l=loanOf[x.loan_id];if(!l||imp(x.entry_id)||!routeOn[l.route_id]||x.week_date!==week)return;
     out.push({k:'l',at:x.entered_at||'',route:routeName[l.route_id]||'',who:l.customer,loan:l.loan_id,mode:x.adapu_mode,amt:x.adapu,undone:false})});
-  (db.exp||[]).forEach(x=>{if(imp(x.entry_id)||!routeOn[x.route_id]||x.week_date!==week)return;
+  const xgone=new Set((db.exp||[]).filter(x=>x.amount<0&&x.replaces_entry_id).map(x=>x.replaces_entry_id));
+  (db.exp||[]).forEach(x=>{if(imp(x.entry_id)||!routeOn[x.route_id]||x.week_date!==week||x.amount<=0||xgone.has(x.entry_id))return;
     out.push({k:'e',at:x.entered_at||'',route:routeName[x.route_id]||'',who:x.category||x.note||'Expense',loan:'',mode:x.mode,amt:x.amount,undone:false})});
   out.sort((a,b)=>a.at<b.at?1:a.at>b.at?-1:0);
   return out;
@@ -998,11 +1007,22 @@ function xrowsHtml(){
   <input class="amt" data-xa="${i}" inputmode="numeric" placeholder="Amount" value="${esc(r.a)}">
   ${r.c?`<input data-xn="${i}" placeholder="Description" value="${esc(r.n)}">`:''}</div>`).join('');
 }
-function xlistHtml(l){
-  const m=S.cbMode,wk=S.snap.week_date;
-  const rows=((S.db&&S.db.exp)||[]).filter(x=>x.week_date===wk&&x.route_id===l.route_id&&(m==='total'||(m==='upi')===(x.mode==='upi')));
+function xlistHtml(l,closed){
+  const m=S.cbMode,wk=S.snap.week_date,all=(S.db&&S.db.exp)||[];
+  /* an edited expense is a minus row plus a new row (see expenseEdit): show only the live ones */
+  const gone=new Set(all.filter(x=>x.amount<0&&x.replaces_entry_id).map(x=>x.replaces_entry_id));
+  const rows=all.filter(x=>x.amount>0&&!gone.has(x.entry_id)&&x.week_date===wk&&x.route_id===l.route_id&&(m==='total'||(m==='upi')===(x.mode==='upi')));
   if(!rows.length)return'<div class="pad"><p class="sub" style="margin:0">No expenses saved yet.</p></div>';
-  return rows.map(x=>`<div class="xli"><span>${esc(x.category||'Expense')}${m==='total'?`<span class="xtg">${x.mode==='upi'?'UPI':'Cash'}</span>`:''}${x.note?`<small>${esc(x.note)}</small>`:''}</span><b>${inr(x.amount)}</b></div>`).join('');
+  return rows.map(x=>{
+    if(S.xedit===x.entry_id){
+      const cs=activeCats().map(c=>c.name);if(x.category&&cs.indexOf(x.category)<0)cs.push(x.category);
+      return`<div class="xe"><div class="hd">Editing: ${esc(x.category||'Expense')} · ${inr(x.amount)}</div>
+      <select id="xe_c"><option value="">Choose expense</option>${cs.map(c=>`<option value="${esc(c)}"${x.category===c?' selected':''}>${esc(c)}</option>`).join('')}</select>
+      <input id="xe_a" inputmode="numeric" placeholder="Amount" value="${esc(String(x.amount))}">
+      <input id="xe_n" placeholder="Description" value="${esc(x.note||'')}">
+      <div class="bt"><button type="button" id="xe_x">Cancel</button><button type="button" class="pri" id="xe_s">Save</button></div></div>`;
+    }
+    return`<div class="xli"><span>${esc(x.category||'Expense')}${x.replaces_entry_id?'<span class="xtg xed">edited</span>':''}${m==='total'?`<span class="xtg">${x.mode==='upi'?'UPI':'Cash'}</span>`:''}${x.note?`<small>${esc(x.note)}</small>`:''}</span><span class="xr"><b>${inr(x.amount)}</b>${closed?'':`<button type="button" class="xbt" data-xedit="${esc(x.entry_id)}">Edit</button>`}</span></div>`}).join('');
 }
 function cbRoute(cb,closed){
   const l=cb.lines.find(x=>x.route_id===S.cbRoute),m=S.cbMode,v=rview(l,m);
@@ -1010,7 +1030,7 @@ function cbRoute(cb,closed){
   const netLbl={cash:'Net cash of this route',upi:'Net UPI of this route',total:'Net of this route'}[m];
   const tab=m==='upi'?'UPI':'cash';
   return`<div class="lg">${ledger(v,esc(l.name)+' · cash book',fmtDate(cb.week_date),netLbl,true)}</div>
-  <div class="lg"><div class="sec"><span>Expenses · ${esc(l.name)}</span><span>${m==='upi'?'UPI':m==='cash'?'Cash':'Total'}</span></div>${xlistHtml(l)}
+  <div class="lg"><div class="sec"><span>Expenses · ${esc(l.name)}</span><span>${m==='upi'?'UPI':m==='cash'?'Cash':'Total'}</span></div>${xlistHtml(l,closed)}
   ${closed?'':`${xrowsHtml()}<button type="button" class="xadd" id="x_add">+ Add expense</button><button type="button" class="pri xadd" id="x_s">Save expenses (${tab})</button>`}</div>`;
 }
 function bindCash(closed){
@@ -1034,6 +1054,13 @@ function bindCash(closed){
     if(await tryOp({type:'weekSave',counted_cash:Number(v),week_date:S.snap.week_date},'Cash in hand saved')){if(S.wkDraft)delete S.wkDraft.cash;render()}};
   if(S.cbRoute!=='all'){
     const rows=xrowsFor();
+    document.querySelectorAll('[data-xedit]').forEach(e=>e.onclick=()=>{S.xedit=e.dataset.xedit;render()});
+    const xec=$('#xe_x');if(xec)xec.onclick=()=>{S.xedit=null;render()};
+    const xes=$('#xe_s');if(xes)xes.onclick=async()=>{
+      const c=$('#xe_c').value,a=$('#xe_a').value.replace(/[^0-9.]/g,''),n=$('#xe_n').value;
+      if(!c){toast('Choose the expense');return}
+      if(!(Number(a)>0)){toast('Enter an amount');return}
+      if(await tryOp({type:'expenseEdit',target_entry_id:S.xedit,amount:Number(a),note:n,category:c},'Expense updated')){S.xedit=null;render()}};
     document.querySelectorAll('[data-xc]').forEach(e=>e.onchange=()=>{rows[+e.dataset.xc].c=e.value;render()});
     document.querySelectorAll('[data-xa]').forEach(e=>e.oninput=()=>{rows[+e.dataset.xa].a=e.value});
     document.querySelectorAll('[data-xn]').forEach(e=>e.oninput=()=>{rows[+e.dataset.xn].n=e.value});
@@ -1060,6 +1087,7 @@ function opLabel(o){
     case 'payment':return['Payment · '+nm(o.loan_id),inr(o.amount)+' '+(o.mode==='upi'?'UPI':'cash')];
     case 'loan':return['New loan · '+o.customer,inr(o.principal)+(o.close_loan_id?' · closes old loan':'')];
     case 'expense':return['Expense'+(o.category?' · '+o.category:'')+(o.mode==='upi'?' · UPI':''),inr(o.amount)+(o.note?' · '+o.note:'')];
+    case 'expenseEdit':return['Edit expense'+(o.category?' · '+o.category:''),inr(o.amount)+(o.note?' · '+o.note:'')];
     case 'districtAdd':return['Add district',o.name];
     case 'districtEdit':return['Change district',o.name||(o.active===false?'made inactive':'made active')];
     case 'routeAdd':return['Add route',o.name];

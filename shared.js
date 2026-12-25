@@ -330,8 +330,24 @@ function applyOp_(db, op, user, at) {
     if (!db.routes.some(function (r) { return r.route_id === op.route_id; })) throw new Error('Unknown route');
     if (!isOn_(routeOf_(db, op.route_id).active)) throw new Error('This route is inactive');
     const amt = money(op.amount, 'amount');
-    const row = { entry_id: id, route_id: op.route_id, week_date: op.week_date, amount: amt, note: String(op.note || '').slice(0, 200), entered_by: user.user_id, entered_at: at, mode: op.mode === 'upi' ? 'upi' : 'cash', category: String(op.category || '').slice(0, 40) };
+    const row = { entry_id: id, route_id: op.route_id, week_date: op.week_date, amount: amt, note: String(op.note || '').slice(0, 200), entered_by: user.user_id, entered_at: at, mode: op.mode === 'upi' ? 'upi' : 'cash', category: String(op.category || '').slice(0, 40), replaces_entry_id: '' };
     db.exp.push(row);
+    fx.push({ t: 'append', tab: 'Expenses', row: row });
+
+  } else if (type === 'expenseEdit') {
+    // Admin or staff. The old row is cancelled by a minus row (like an undone payment) and a new row is added, so nothing is lost.
+    const old = db.exp.filter(function (x) { return x.entry_id === op.target_entry_id; })[0];
+    if (!old) throw new Error('Expense not found');
+    if (old.amount <= 0) throw new Error('That entry is already cancelled');
+    if (db.exp.some(function (x) { return x.amount < 0 && x.replaces_entry_id === old.entry_id; })) throw new Error('Already edited, open the latest line');
+    needOpenWeek_(db, old.week_date, routeDist_(db, old.route_id) || 'D1');
+    if (!isOn_(routeOf_(db, old.route_id).active)) throw new Error('This route is inactive');
+    const amt = money(op.amount, 'amount');
+    const cancel = { entry_id: id + '-r', route_id: old.route_id, week_date: old.week_date, amount: -old.amount, note: old.note, entered_by: user.user_id, entered_at: at, mode: old.mode, category: old.category, replaces_entry_id: old.entry_id };
+    const row = { entry_id: id, route_id: old.route_id, week_date: old.week_date, amount: amt, note: String(op.note || '').slice(0, 200), entered_by: user.user_id, entered_at: at, mode: old.mode, category: String(op.category || '').slice(0, 40), replaces_entry_id: old.entry_id };
+    db.exp.push(cancel);
+    db.exp.push(row);
+    fx.push({ t: 'append', tab: 'Expenses', row: cancel });
     fx.push({ t: 'append', tab: 'Expenses', row: row });
 
   } else if (type === 'loan') {
