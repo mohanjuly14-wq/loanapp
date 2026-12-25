@@ -259,6 +259,8 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 .wkb .bn.no{background:var(--bg);color:var(--mut)}
 .wkb .c.g small,.wkb .c.g .val{color:var(--mut)}
 .wkb .c.g input,.wkb .c.g button{opacity:.5;background:var(--bg)}
+.wkb .sk{display:flex;flex-direction:column;line-height:1.05}.wkb .sk small{font-size:10.5px;color:var(--mut);font-weight:400}
+
 .mt{display:flex;margin:0 12px;position:relative}
 .mt button{flex:1;font-size:14px;padding:8px 4px 7px;border:1px solid var(--bd);border-bottom:0;border-radius:10px 10px 0 0;background:var(--bg);color:var(--mut);margin:0 3px 0 0;position:relative;top:1px}
 .mt button:last-child{margin-right:0}
@@ -940,8 +942,13 @@ function weekBar(cb,closed){
     :closed?`<span class="val">${val===''?'&ndash;':inr(val)}</span>`
     :`<input class="amt" id="${id}" inputmode="numeric" placeholder="Amount" value="${esc(val)}"><button class="pri" id="${sid}">Save</button>`,dis);
   const[bc,bh]=u?['no','<span>No tally for UPI</span>']:wkTally(cb,raw);
+  /* Total tab: Cash in hand (typed on the Cash tab) + UPI closing, read only, in the same two-line space as the other values */
+  const cl=String(raw==null?'':raw).replace(/[^0-9.]/g,''),cn=cl===''?null:(parseFloat(cl)||0);
+  const cihu=cn===null?`<div class="sk"><span class="val">&ndash;</span><small>Type it on the Cash tab</small></div>`
+    :`<div class="sk"><span class="val${cn+upiC<0?' neg':''}">${inr(cn+upiC)}</span><small>${inr(cn)} cash ${upiC<0?'&minus;':'+'} ${inr(Math.abs(upiC))} UPI</small></div>`;
+
   return`<div class="wkb"><div class="ln">${box('Starting balance','sb_in','sb_save',rawS,u)}${cell(lbl,`<span class="val${close<0?' neg':''}">${inr(close)}</span>`)}</div>
-  <div class="ln">${box('Cash in hand','wc_in','wc_save',raw,u)}${cell('Total exp (all routes)',`<span class="val">${ex?inr(ex):'&ndash;'}</span>`)}</div>
+  <div class="ln">${m==='total'?cell('Cash in hand + UPI',cihu):box('Cash in hand','wc_in','wc_save',raw,u)}${cell('Total exp (all routes)',`<span class="val">${ex?inr(ex):'&ndash;'}</span>`)}</div>
   <div class="bn ${bc}" id="wk_bn">${bh}</div></div>`;
 }
 const g3=(a,c,d,cls,ind)=>`<div class="g3 ${cls||''}"><span ${ind?'style="padding-left:12px;color:var(--mut)"':''}>${a}</span><span class="cr">${c==null?'':inr(c)}</span><span class="dr">${d==null?'':inr(d)}</span></div>`;
