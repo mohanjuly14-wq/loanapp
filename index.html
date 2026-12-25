@@ -289,12 +289,17 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 .xe .hd{font-size:12px;color:var(--mut)}
 .xe select,.xe input{width:100%;box-sizing:border-box;margin-top:6px}
 .xe .bt{display:flex;gap:8px;margin-top:10px}.xe .bt button{flex:1}
+.xe .dl{width:100%;margin-top:8px}
+.xe button.del{border-color:#E24B4A;color:#E24B4A;background:var(--card)}
+.xe button.delo{border-color:#b3261e;background:#b3261e;color:#fff}
+.xe .cf{margin-top:10px;background:rgba(226,75,74,.12);border:1px solid #E24B4A;border-radius:10px;padding:10px;font-size:13.5px}
+.xe .cf b{display:block;margin-bottom:8px}.xe .cf .bt{margin-top:0}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=39"></script>
+<script src="shared.js?v=40"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -1020,7 +1025,8 @@ function xlistHtml(l,closed){
       <select id="xe_c"><option value="">Choose expense</option>${cs.map(c=>`<option value="${esc(c)}"${x.category===c?' selected':''}>${esc(c)}</option>`).join('')}</select>
       <input id="xe_a" inputmode="numeric" placeholder="Amount" value="${esc(String(x.amount))}">
       <input id="xe_n" placeholder="Description" value="${esc(x.note||'')}">
-      <div class="bt"><button type="button" id="xe_x">Cancel</button><button type="button" class="pri" id="xe_s">Save</button></div></div>`;
+      ${S.xdel===x.entry_id?`<div class="cf"><b>Delete ${esc(x.category||'Expense')} · ${inr(x.amount)}?</b><div class="bt"><button type="button" id="xe_dn">No, keep it</button><button type="button" class="delo" id="xe_dy">Yes, delete</button></div></div>`
+      :`<div class="bt"><button type="button" id="xe_x">Cancel</button><button type="button" class="pri" id="xe_s">Save</button></div><button type="button" class="del dl" id="xe_d">Delete expense</button>`}</div>`;
     }
     return`<div class="xli"><span>${esc(x.category||'Expense')}${x.replaces_entry_id?'<span class="xtg xed">edited</span>':''}${m==='total'?`<span class="xtg">${x.mode==='upi'?'UPI':'Cash'}</span>`:''}${x.note?`<small>${esc(x.note)}</small>`:''}</span><span class="xr"><b>${inr(x.amount)}</b>${closed?'':`<button type="button" class="xbt" data-xedit="${esc(x.entry_id)}">Edit</button>`}</span></div>`}).join('');
 }
@@ -1054,8 +1060,9 @@ function bindCash(closed){
     if(await tryOp({type:'weekSave',counted_cash:Number(v),week_date:S.snap.week_date},'Cash in hand saved')){if(S.wkDraft)delete S.wkDraft.cash;render()}};
   if(S.cbRoute!=='all'){
     const rows=xrowsFor();
-    document.querySelectorAll('[data-xedit]').forEach(e=>e.onclick=()=>{S.xedit=e.dataset.xedit;render()});
-    const xec=$('#xe_x');if(xec)xec.onclick=()=>{S.xedit=null;render()};
+    document.querySelectorAll('[data-xedit]').forEach(e=>e.onclick=()=>{S.xedit=e.dataset.xedit;S.xdel=null;render()});
+    const xec=$('#xe_x');if(xec)xec.onclick=()=>{S.xedit=null;render()};const xed=$('#xe_d');if(xed)xed.onclick=()=>{S.xdel=S.xedit;render()};const xdn=$('#xe_dn');if(xdn)xdn.onclick=()=>{S.xdel=null;render()};
+    const xdy=$('#xe_dy');if(xdy)xdy.onclick=async()=>{if(await tryOp({type:'expenseDelete',target_entry_id:S.xedit},'Expense deleted')){S.xedit=null;S.xdel=null;render()}};
     const xes=$('#xe_s');if(xes)xes.onclick=async()=>{
       const c=$('#xe_c').value,a=$('#xe_a').value.replace(/[^0-9.]/g,''),n=$('#xe_n').value;
       if(!c){toast('Choose the expense');return}
@@ -1088,6 +1095,7 @@ function opLabel(o){
     case 'loan':return['New loan · '+o.customer,inr(o.principal)+(o.close_loan_id?' · closes old loan':'')];
     case 'expense':return['Expense'+(o.category?' · '+o.category:'')+(o.mode==='upi'?' · UPI':''),inr(o.amount)+(o.note?' · '+o.note:'')];
     case 'expenseEdit':return['Edit expense'+(o.category?' · '+o.category:''),inr(o.amount)+(o.note?' · '+o.note:'')];
+    case 'expenseDelete':return['Delete expense',''];
     case 'districtAdd':return['Add district',o.name];
     case 'districtEdit':return['Change district',o.name||(o.active===false?'made inactive':'made active')];
     case 'routeAdd':return['Add route',o.name];

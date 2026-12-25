@@ -350,6 +350,18 @@ function applyOp_(db, op, user, at) {
     fx.push({ t: 'append', tab: 'Expenses', row: cancel });
     fx.push({ t: 'append', tab: 'Expenses', row: row });
 
+  } else if (type === 'expenseDelete') {
+    // Admin or staff. Only a minus row is added: the old row stays in the Sheet and stops counting.
+    const old = db.exp.filter(function (x) { return x.entry_id === op.target_entry_id; })[0];
+    if (!old) throw new Error('Expense not found');
+    if (old.amount <= 0) throw new Error('That entry is already cancelled');
+    if (db.exp.some(function (x) { return x.amount < 0 && x.replaces_entry_id === old.entry_id; })) throw new Error('Already edited or deleted, open the latest line');
+    needOpenWeek_(db, old.week_date, routeDist_(db, old.route_id) || 'D1');
+    const cancel = { entry_id: id, route_id: old.route_id, week_date: old.week_date, amount: -old.amount, note: old.note, entered_by: user.user_id, entered_at: at, mode: old.mode, category: old.category, replaces_entry_id: old.entry_id };
+    db.exp.push(cancel);
+    fx.push({ t: 'append', tab: 'Expenses', row: cancel });
+
+
   } else if (type === 'loan') {
     rowWeek();
     if (!db.routes.some(function (r) { return r.route_id === op.route_id; })) throw new Error('Unknown route');
