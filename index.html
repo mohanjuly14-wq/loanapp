@@ -660,7 +660,8 @@ function collectView(closed){
   /* Paid / Not paid / Inactive: a plain list, one tap on a row opens the customer's details */
   const compact=['nw','p','pc','pu','np','in'].includes(S.filter);
   const rows=compact?list.map(l=>{
-    const paidTxt=l.entries.map(e=>inr(e.amount)+' '+(e.mode==='upi'?'UPI':'cash')).join(', ');
+    const ent=(sf==='c'||S.filter==='pc')?l.entries.filter(e=>e.mode!=='upi'):(sf==='u'||S.filter==='pu')?l.entries.filter(e=>e.mode==='upi'):l.entries;
+    const paidTxt=ent.map(e=>inr(e.amount)+' '+(e.mode==='upi'?'UPI':'cash')).join(', ');
     const isClosed=l.status==='closed';
     const lk=linkedMap[l.loan_id]||{count:1,totalBal:l.balance};
     const acctBadge=lk.count>1?` <span class="chip" style="background:#EEEDFE;color:#534AB7;font-size:10px;padding:1px 6px">${lk.count} Accounts</span>`:'';
@@ -668,7 +669,7 @@ function collectView(closed){
     const wkTxt=isClosed?'Loan completed':(l.overdue?'overdue wk '+l.elapsed:'Wk '+(l.elapsed!==null?l.elapsed:0));
     const agentTxt=(allR?esc(rName[l.route_id]||'')+(l.agent?' · ':''):'')+(l.agent?esc(l.agent):'');
     const subLeft=l.paid_week?(agentTxt?agentTxt+' · Bal '+inr(l.balance)+totalOwed:'Bal '+inr(l.balance)+totalOwed):(agentTxt?agentTxt+' · weekly '+inr(l.weekly_amt)+totalOwed:'weekly '+inr(l.weekly_amt)+totalOwed);
-    const rightChip=l.paid_week?`<span class="chip ok" style="white-space:nowrap">${paidTxt}</span>`:`<span class="chip" style="white-space:nowrap">Bal ${inr(l.balance)}</span>`;
+    const rightChip=(ent.length&&paidTxt)?`<span class="chip ok" style="white-space:nowrap">${paidTxt}</span>`:`<span class="chip" style="white-space:nowrap">Bal ${inr(l.balance)}</span>`;
     return`<div class="lrow ${l.inactive?'inact':''} ${isClosed?'closed':''}" data-h="${l.loan_id}"><div style="flex:1;min-width:0"><p class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${isClosed?'<span class="chip closed" style="background:#E2E6EA;color:#495057;font-size:10px;margin-right:4px">CLOSED</span>':''}${esc(l.customer)}${acctBadge}</p><p class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${subLeft}</p></div><div style="text-align:right;flex:none;margin-left:8px">${rightChip}<p class="sub" style="margin:3px 0 0;text-align:right;white-space:nowrap">${wkTxt}</p></div><span class="lar">&rsaquo;</span></div>`}).join(''):'';
   const cards=compact?'':list.map(l=>{
     const isClosed=l.status==='closed';
