@@ -1679,7 +1679,9 @@ function excelBody(){
   if(!st)return xlNote('')+`<div class="card"><p class="sub">Checking…</p></div>`;
   if(!st.connected){
     const r=x.report;
+    const dOpts=(S.db.districts||[]).map(d=>`<option value="${d.district_id}" ${d.district_id===(S.dist||selId()||'D1')?'selected':''}>${esc(d.name)} (${d.district_id})</option>`).join('');
     return xlNote('Choose your workbook once. The app keeps it updated. Your original is saved as a backup and never changed.')+`<div class="card"><b>Connect your Excel</b>
+    <div style="margin:8px 0"><label style="font-size:12px;font-weight:600;color:var(--mut)">District for this Excel workbook</label><select id="xl_dist" style="margin-top:3px">${dOpts}</select></div>
     <input type="file" id="xl_f" accept=".xlsm,.xlsx" style="display:none">
     <button class="pri" id="xl_c" style="width:100%;margin-top:8px" ${x.busy?'disabled':''}>${x.busy?'Checking…':'Choose workbook (.xlsm)'}</button>${msg}${r?reportHtml(r):''}</div>`;
   }
@@ -1727,8 +1729,10 @@ function impTop(){
   const m=S.imp;
   if(m.done)return impDone();
   if(m.report)return impReview();
+  const curDid=m.did||selId()||'D1',dOpts=(S.db.districts||[]).map(d=>`<option value="${d.district_id}" ${d.district_id===curDid?'selected':''}>${esc(d.name)} (${d.district_id})</option>`).join('');
   return `<div class="card" style="border:2px solid var(--pri)"><b>Set up from Excel (one time)</b>
-  <p class="sub">Replaces everything in the app with the customers and balances in your workbook. Your Excel is not changed. A backup copy of the app data is made first.</p>
+  <p class="sub">Replaces customers and balances in the selected district with your workbook data. Your Excel is not changed. A backup copy of the app data is made first.</p>
+  <div style="margin:8px 0"><label style="font-size:12px;font-weight:600;color:var(--mut)">Target district for this workbook:</label><select id="imp_dist" style="margin-top:3px">${dOpts}</select></div>
   <input type="file" id="imp_f" accept=".xlsm,.xlsx" style="display:none">
   <button class="pri" id="imp_c" style="width:100%;margin-top:8px" ${m.busy?'disabled':''}>${m.busy?'Reading the workbook…':'Choose workbook (.xlsm)'}</button>
   ${m.msg?`<p class="sub" style="color:var(--bad);margin-top:8px">${esc(m.msg)}</p>`:''}</div>`;
@@ -1780,11 +1784,12 @@ function impDone(){
 }
 function bindImport(){
   const m=S.imp;
+  const idist=$('#imp_dist');if(idist)idist.onchange=e=>{m.did=e.target.value};
   const c=$('#imp_c');
   if(c){const f=$('#imp_f');c.onclick=()=>f.click();
     f.onchange=async()=>{const file=f.files[0];if(!file)return;
       m.busy=true;m.msg='';render();
-      try{const b64=await fileToB64(file);const j=await api('excelImportPreview',{name:file.name,b64:b64});m.file=file.name;m.b64=b64;m.report=j.report;m.picks={};m.opening=''}
+      try{const b64=await fileToB64(file);const j=await api('excelImportPreview',{name:file.name,b64:b64,district_id:m.did||selId()||'D1'});m.file=file.name;m.b64=b64;m.report=j.report;m.picks={};m.opening=''}
       catch(e){m.msg=e.message}
       m.busy=false;render()}}
   document.querySelectorAll('[data-pk]').forEach(s=>s.onchange=()=>{m.picks[s.dataset.pk]=s.value});
@@ -1795,7 +1800,7 @@ function bindImport(){
     if(op===''){m.msg='Type the opening cash first (0 if there is none).';render();return}
     if(!confirm('This clears all app data and sets it up from the workbook. A backup copy is made first. Continue?'))return;
     m.busy=true;m.msg='';render();
-    try{const j=await api('excelImportApply',{name:m.file,b64:m.b64,opening:Number(op),picks:m.picks});m.done=j;m.report=null;m.b64=''}
+    try{const j=await api('excelImportApply',{name:m.file,b64:m.b64,opening:Number(op),picks:m.picks,district_id:m.did||selId()||'D1'});m.done=j;m.report=null;m.b64=''}
     catch(e){m.msg=e.message}
     m.busy=false;render()};
   const bk=$('#imp_back');if(bk)bk.onclick=()=>{m.done=null;m.report=null;if(typeof logout==='function')logout();else location.reload()};
@@ -1859,8 +1864,9 @@ function xlReview(req){xlRun('review',async()=>{const j=await api('excelPreview'
 function bindExcel(){
   const xh=$('#xhome');if(xh)xh.onclick=goHome;
   bindImport();
+  const xld=$('#xl_dist');if(xld)xld.onchange=e=>{switchDist(e.target.value,true);S.dist=e.target.value;rebuild();render()};
   const c=$('#xl_c');if(c){const f=$('#xl_f');c.onclick=()=>f.click();f.onchange=()=>{const file=f.files[0];if(!file)return;
-    xlRun('connect',async()=>{const b64=await fileToB64(file);const j=await api('excelConnect',{name:file.name,b64:b64,week:S.snap.week_date});S.xl.report=j.report;S.xl.status=j.status;if(!j.ok)S.xl.msg=j.error||'The workbook did not pass the checks';else{S.xl.report=null;toast('Excel connected')}})}}
+    xlRun('connect',async()=>{const b64=await fileToB64(file);const j=await api('excelConnect',{name:file.name,b64:b64,week:S.snap.week_date,district_id:S.dist||selId()||'D1'});S.xl.report=j.report;S.xl.status=j.status;if(!j.ok)S.xl.msg=j.error||'The workbook did not pass the checks';else{S.xl.report=null;toast('Excel connected')}})}}
   const wk=S.snap.week_date;
   const hl=i=>xlReview({kind:'highlight',index:i});
   document.querySelectorAll('[data-hl]').forEach(b=>b.onclick=()=>hl(Number(b.dataset.hl)));
@@ -2140,22 +2146,46 @@ function maintView(){
   const db=S.db||{},ds=db.districts||[],rs=db.routes||[];
   if(S.user.role!=='admin')return`<header><div class="row"><button class="sm" id="mback">&larr; Home</button></div></header><main><div class="empty">Only admin can manage districts.</div></main>`;
   const loansOn=rid=>db.loans.filter(l=>l.route_id===rid&&l.status==='open').length;
-  // Only the district selected on the dashboard is shown. Categories and Add district are shared, so they sit apart.
-  const sel=selId(),i=Math.max(0,ds.findIndex(x=>x.district_id===sel)),d=ds[i]||ds[0];
-  const mine=d?rs.filter(r=>(r.district_id||'D1')===d.district_id):[];
-  const dcol=DCOL[i%DCOL.length],nOn=mine.filter(r=>isOn_(r.active)).length;
-  const nCust=d?db.loans.filter(l=>l.status==='open'&&mine.some(r=>r.route_id===l.route_id)).length:0;
+  const sel=selId();
   const gear=`<span style="width:42px;height:42px;border-radius:13px;background:#FAEEDA;display:flex;align-items:center;justify-content:center;flex:none">${ic('pin','#854F0B',26)}</span>`;
-  const head=`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${gear}<div><h1>Districts</h1><p class="sub">${esc(d?d.name:'')} · ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div></div><span class="chip ok">${nOn} routes active</span></div></header>`;
+  const head=`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${gear}<div><h1>Districts</h1><p class="sub">All districts & routes · ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div></div><button class="pri sm" id="m_ad" style="flex:none">+ Add district</button></div></header>`;
   const home=`<nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="mback" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
-  if(!d)return head+`<main><div class="empty">No district yet.</div><button class="pri" id="m_ad" style="width:100%">+ Add district</button></main>`+home;
-  const routes=mine.map(r=>`<div class="row" style="padding:9px 0;border-bottom:.5px solid var(--bd);${isOn_(r.active)?'':'opacity:.65'}"><div><b>${esc(r.name)}</b><p class="sub" style="margin:0">${loansOn(r.route_id)} open loans</p></div><span style="flex:none"><button class="sm" data-rn="${esc(r.route_id)}">Rename</button> <button class="tg ${isOn_(r.active)?'on':'off'}" data-rt="${esc(r.route_id)}">${isOn_(r.active)?'Active':'Inactive'}</button></span></div>`).join('');
+  if(!ds.length)return head+`<main><div class="empty">No districts yet.</div><button class="pri" id="m_ad2" style="width:100%">+ Add district</button></main>`+home;
+
+  const cards=ds.map((d,i)=>{
+    const mine=rs.filter(r=>(r.district_id||'D1')===d.district_id);
+    const dcol=DCOL[i%DCOL.length],nOn=mine.filter(r=>isOn_(r.active)).length;
+    const nCust=db.loans.filter(l=>l.status==='open'&&mine.some(r=>r.route_id===l.route_id)).length;
+    const isExp=(S.expDist&&S.expDist[d.district_id]!==undefined)?S.expDist[d.district_id]:(d.district_id===sel||ds.length===1);
+    const routes=mine.map(r=>`<div class="row" style="padding:9px 0;border-bottom:.5px solid var(--bd);${isOn_(r.active)?'':'opacity:.65'}"><div><b>${esc(r.name)}</b><p class="sub" style="margin:0">${loansOn(r.route_id)} open loans</p></div><span style="flex:none;display:flex;gap:4px"><button class="sm" data-rn="${esc(r.route_id)}">Rename</button> <button class="tg ${isOn_(r.active)?'on':'off'}" data-rt="${esc(r.route_id)}">${isOn_(r.active)?'Active':'Inactive'}</button></span></div>`).join('');
+    
+    return `<div class="card" style="border-top:4px solid ${dcol};margin-bottom:12px">
+      <div class="row" style="cursor:pointer" data-dexp="${esc(d.district_id)}">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+          <span style="font-size:13px;color:var(--pri);flex:none;transition:transform .15s;transform:${isExp?'rotate(90deg)':'none'}">&#9654;</span>
+          <div style="min-width:0">
+            <b style="font-size:16px">${esc(d.name)}</b>
+            <p class="sub" style="margin:0">${nCust} customers · ${mine.length} routes (${nOn} active)</p>
+          </div>
+        </div>
+        <span style="flex:none;display:flex;gap:4px;align-items:center" onclick="event.stopPropagation()">
+          <button class="sm" data-dn="${esc(d.district_id)}">Rename</button>
+          <button class="tg ${isOn_(d.active)?'on':'off'}" data-dt="${esc(d.district_id)}">${isOn_(d.active)?'Active':'Inactive'}</button>
+        </span>
+      </div>
+      ${isExp?`
+        <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--bd)">
+          <p style="margin:0 0 6px;font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.04em">ROUTES IN ${esc(d.name).toUpperCase()}</p>
+          <div style="padding:0 4px">${routes||'<p class="sub" style="padding:6px 0">No routes yet.</p>'}</div>
+          <button class="sm" data-ra="${esc(d.district_id)}" style="width:100%;margin-top:8px;border:1.5px dashed ${dcol};color:${dcol};background:none;padding:8px;border-radius:8px;font-weight:600">+ Add route to ${esc(d.name)}</button>
+        </div>`:''}
+    </div>`;
+  }).join('');
+
   return head+`<main>
-  <p class="sub" style="margin:0 2px 10px">Nothing is deleted. An inactive route is hidden from Collect, and its history and old figures stay. To manage another district, select it on the dashboard first.</p>
-  <div class="card" style="border-top:4px solid ${dcol}"><div class="row"><div><b style="font-size:16px">${esc(d.name)}</b><p class="sub" style="margin:0">${nCust} customers · ${mine.length} routes</p></div><span style="flex:none"><button class="sm" data-dn="${esc(d.district_id)}">Rename</button> <button class="tg ${isOn_(d.active)?'on':'off'}" data-dt="${esc(d.district_id)}">${isOn_(d.active)?'Active':'Inactive'}</button></span></div></div>
-  <p style="margin:12px 2px 6px;font-size:12px;font-weight:600;color:var(--mut)">ROUTES IN ${esc(d.name).toUpperCase()}</p>
-  <div class="card" style="padding:2px 12px">${routes||'<p class="sub" style="padding:8px 0">No routes yet.</p>'}</div>
-  <button data-ra="${esc(d.district_id)}" style="width:100%;margin-bottom:12px;border:1.5px dashed ${dcol};color:${dcol};background:none;padding:10px">+ Add route to ${esc(d.name)}</button>
+  <p class="sub" style="margin:0 2px 10px">Tap any district header to expand its routes underneath. Inactive routes are hidden from Collect, keeping their history.</p>
+  ${cards}
+  <button class="pri" id="m_ad_btm" style="width:100%;margin-top:4px">+ Add another district</button>
   </main>`+home;
 }
 function askText(title,label,val,okLabel){
@@ -2171,7 +2201,11 @@ function bindMaint(){
   const back=$('#mback');if(back)back.onclick=()=>{S.hs=null;render();window.scrollTo(0,0)};
   const xg=$('#x_go');if(xg)xg.onclick=()=>{const id=selId();if(!id)return;switchDist(id,true);S.home=false;S.hs=null;S.tab='cash';S.cbRoute=(S.snap.cashbook&&S.snap.cashbook.lines[0])?S.snap.cashbook.lines[0].route_id:'all';render();window.scrollTo(0,0)};
   const db=S.db||{};
-  const ad=$('#m_ad');if(ad)ad.onclick=async()=>{const n=await askText('Add district','District name','','Add');if(n)await tryOp({type:'districtAdd',name:n},'District added')};
+  const addDist=async()=>{const n=await askText('Add district','District name','','Add');if(n)await tryOp({type:'districtAdd',name:n},'District added')};
+  const ad=$('#m_ad');if(ad)ad.onclick=addDist;
+  const ad2=$('#m_ad2');if(ad2)ad2.onclick=addDist;
+  const adb=$('#m_ad_btm');if(adb)adb.onclick=addDist;
+  document.querySelectorAll('[data-dexp]').forEach(el=>el.onclick=()=>{const id=el.dataset.dexp;S.expDist=S.expDist||{};const cur=S.expDist[id]!==undefined?S.expDist[id]:(id===selId()||(db.districts||[]).length===1);S.expDist[id]=!cur;render()});
   document.querySelectorAll('[data-dn]').forEach(b=>b.onclick=async()=>{const d=db.districts.find(x=>x.district_id===b.dataset.dn);const n=await askText('Rename district','District name',d.name);if(n&&n!==d.name)await tryOp({type:'districtEdit',district_id:d.district_id,name:n},'District renamed')});
   document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=async()=>{const d=db.districts.find(x=>x.district_id===b.dataset.dt);const on=isOn_(d.active);
     if(on&&!confirm('Make '+d.name+' inactive? It will be hidden from the dashboard. Nothing is deleted.'))return;
