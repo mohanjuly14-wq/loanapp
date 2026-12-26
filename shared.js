@@ -9,9 +9,14 @@ function weeksElapsed_(week, start) {
 }
 
 /* ---- districts: every route, week and route order belongs to a district. Old rows without one are District 1 (D1). ---- */
-function isOn_(v) { return String(v == null ? '' : v).toLowerCase() !== 'false'; }
+function isOn_(v) { return String(v == null ? '' : v).toLowerCase() !== 'false' && String(v == null ? '' : v) !== '0'; }
 function isInactive_(l) { return String(l && l.inactive == null ? '' : l.inactive).toLowerCase() === 'true'; }
 function isAcc_(x) { return String(x && x.accounted == null ? '' : x.accounted).toLowerCase() === 'true'; }   // loan amount and charge already in the books: left out of the cash book
+function canStaff_(db, user, permKey) {
+  if (user && user.role === 'admin') return true;
+  const s = (db && db.settings) || {};
+  return isOn_(s[permKey]);
+}
 
 function distOf_(x) { return (x && x.district_id) ? x.district_id : 'D1'; }
 function routeOf_(db, rid) { return db.routes.filter(function (r) { return r.route_id === rid; })[0]; }
@@ -173,7 +178,7 @@ function snapshot_(db, week, user, did) {
   db.loans.forEach(function (l, i) { tabPos[l.loan_id] = i; });
   const loans = db.loans.filter(function (l) {
     if (!routeOn[l.route_id]) return false;
-    if (!past) return l.status === 'open';
+    if (!past) return l.status === 'open' || (paidWeek[l.loan_id] || 0) > 0;
     if (l.start_date && l.start_date > week) return false;                 // not given yet in that week
     return l.status === 'open' || round2_(l.payable - (paidAll[l.loan_id] || 0)) > 0.009;   // closed later, but still owing then
   }).sort(function (a, b) {
@@ -185,7 +190,8 @@ function snapshot_(db, week, user, did) {
     return { loan_id: l.loan_id, route_id: l.route_id, customer: l.customer, agent: l.agent, phones: phonesOf_(l), weekly_amt: l.weekly_amt,
              balance: bal, elapsed: el, inactive: isInactive_(l), inactive_by: l.inactive_by || '', inactive_at: l.inactive_at || '',
              overdue: !isInactive_(l) && el !== null && el > after && el < 99 && bal !== 0,
-             paid_week: paidWeek[l.loan_id] || 0, entries: weekEntries[l.loan_id] || [] };
+             paid_week: paidWeek[l.loan_id] || 0, entries: weekEntries[l.loan_id] || [],
+             status: l.status, link_id: l.link_id || '' };
   });
   return {
     user: user, week_date: week, district_id: did,
@@ -221,6 +227,42 @@ function dashboard_(db, user) {
              paid: act.filter(function (l) { return l.paid_week > 0; }).length,
              outstanding: round2_(sum_(sn.loans, function (l) { return l.balance > 0 ? l.balance : 0; })), last_entry: last,
              overdue: act.filter(function (l) { return l.overdue; }).length, doubles: sn.doubles };
+  });
+}
+
+function linkedLoans_(db, loanId) {
+  const cur = (db.loans || []).filter(function (x) { return x.loan_id === loanId; })[0];
+  if (!cur) return [];
+  const p = cleanPhone_(cur.phone);
+  const name = String(cur.customer || '').trim().toLowerCase();
+  const rid = cur.route_id;
+  const lid = String(cur.link_id || '').trim();
+  return (db.loans || []).filter(function (l) {
+    if (l.loan_id === loanId) return false;
+    if (lid && l.link_id && String(l.link_id).trim() === lid) return true;
+    if (p && cleanPhone_(l.phone) === p) return true;
+    if (name && rid && String(l.customer || '').trim().toLowerCase() === name && l.route_id === rid) return true;
+    return false;
+  }).map(function (l) {
+    const pays = (db.payments || []).filter(function (p) { return p.loan_id === l.loan_id; });
+    const paid = sum_(pays, function (p) { return p.amount; });
+    const bal = round2_(l.payable - paid);
+    const rt = (db.routes || []).filter(function (r) { return r.route_id === l.route_id; })[0];
+    return {
+      loan_id: l.loan_id,
+      customer: l.customer,
+      agent: l.agent,
+      route: rt ? rt.name : '',
+      route_id: l.route_id,
+      start_date: l.start_date,
+      weekly_amt: l.weekly_amt,
+      payable: l.payable,
+      paid: paid,
+      balance: bal,
+      status: l.status,
+      inactive: isInactive_(l),
+      link_id: l.link_id || ''
+    };
   });
 }
 
@@ -263,6 +305,8 @@ function loanHistory_(db, loanId) {
     paid: round2_(paid), balance: round2_(l.payable - paid), status: l.status,
     inactive: isInactive_(l), inactive_by: l.inactive_by || '', inactive_at: l.inactive_at || '',
     elapsed: weeksElapsed_(lastWeek, l.start_date),
+    link_id: l.link_id || '',
+    linked: linkedLoans_(db, loanId),
     given: dis.map(function (x) { return { week_date: x.week_date, adapu: x.adapu, waived: x.waived, charge: round2_(chargeOf_(x, db.settings.charge_pct)) }; }),
     stored: own ? { week_date: own.week_date, adapu: own.adapu, waived: own.waived || 0, charge: round2_(chargeOf_(own, db.settings.charge_pct)), adapu_mode: own.adapu_mode === 'upi' ? 'upi' : 'cash', charge_mode: own.charge_mode === 'upi' ? 'upi' : 'cash', accounted: isAcc_(own) } : null,
     lines: lines
@@ -328,6 +372,7 @@ function applyOp_(db, op, user, at) {
     fx.push({ t: 'append', tab: 'Payments', row: row });
 
   } else if (type === 'expense') {
+    if (!canStaff_(db, user, 'staff_add_expense')) throw new Error('Adding expenses is disabled for staff');
     rowWeek();
     if (!db.routes.some(function (r) { return r.route_id === op.route_id; })) throw new Error('Unknown route');
     if (!isOn_(routeOf_(db, op.route_id).active)) throw new Error('This route is inactive');
@@ -338,6 +383,7 @@ function applyOp_(db, op, user, at) {
 
   } else if (type === 'expenseEdit') {
     // Admin or staff. The old row is cancelled by a minus row (like an undone payment) and a new row is added, so nothing is lost.
+    if (!canStaff_(db, user, 'staff_edit_expense')) throw new Error('Editing expenses is disabled for staff');
     const old = db.exp.filter(function (x) { return x.entry_id === op.target_entry_id; })[0];
     if (!old) throw new Error('Expense not found');
     if (old.amount <= 0) throw new Error('That entry is already cancelled');
@@ -354,6 +400,7 @@ function applyOp_(db, op, user, at) {
 
   } else if (type === 'expenseDelete') {
     // Admin or staff. Only a minus row is added: the old row stays in the Sheet and stops counting.
+    if (!canStaff_(db, user, 'staff_edit_expense')) throw new Error('Deleting expenses is disabled for staff');
     const old = db.exp.filter(function (x) { return x.entry_id === op.target_entry_id; })[0];
     if (!old) throw new Error('Expense not found');
     if (old.amount <= 0) throw new Error('That entry is already cancelled');
@@ -391,6 +438,7 @@ function applyOp_(db, op, user, at) {
       if (!isDate_(op.start_date)) throw new Error('Enter the date the loan was given');
       if (op.start_date > op.week_date) throw new Error('The loan date cannot be after this week');
     }
+    if (!acc && !canStaff_(db, user, 'staff_new_loan')) throw new Error('Creating new loans is disabled for staff');
     if (closeId) closeCheck_(db, closeId, user);
     const lid = 'N' + id.replace(/[^\w]/g, '').slice(0, 14);
     if (loanOf(lid)) throw new Error('Duplicate loan');
@@ -424,7 +472,7 @@ function applyOp_(db, op, user, at) {
     }
 
   } else if (type === 'reverse') {
-    if (user.role !== 'admin') throw new Error('Only admin can undo a payment');
+    if (!canStaff_(db, user, 'staff_undo_payment')) throw new Error('Only admin can undo a payment');
     const p = db.payments.filter(function (x) { return x.entry_id === op.target_entry_id; })[0];
     if (!p) throw new Error('Payment not found');
     if (p.amount <= 0) throw new Error('That entry is already an undo');
@@ -447,6 +495,7 @@ function applyOp_(db, op, user, at) {
   } else if (type === 'loanEdit') {
     const l = loanOf(op.loan_id);
     if (!l) throw new Error('Loan not found');
+    if ((op.customer !== undefined || op.phones !== undefined) && !canStaff_(db, user, 'staff_edit_customer')) throw new Error('Editing customer info is disabled for staff');
     // Only the fields that were sent are changed, so two people editing different fields do not undo each other.
     const vals = {};
     if (op.customer !== undefined) {
@@ -468,6 +517,10 @@ function applyOp_(db, op, user, at) {
       const ph = (Array.isArray(op.phones) ? op.phones : []).map(cleanPhone_).filter(Boolean);
       vals.phone = ph[0] || '';
       vals.phone2 = ph.slice(1).join(',');
+    }
+    if (op.link_id !== undefined) {
+      if (!canStaff_(db, user, 'staff_link_accounts')) throw new Error('Linking accounts is disabled for staff');
+      vals.link_id = String(op.link_id || '').trim();
     }
     // Money values as entered at the start (admin only). A loan entered in the app has its own disbursement row; an Excel-imported loan has only the payable.
     let own = null, dvals = null;
@@ -544,7 +597,8 @@ function applyOp_(db, op, user, at) {
     fx.push({ t: 'loanSorts', nums: nums });
 
   } else if (type === 'loanInactive') {
-    // Marked by hand, by admin or staff. Only the flag changes: loan, balance, payments and the cash book stay as they are.
+    // Marked by hand, by admin or staff (if permitted). Only the flag changes: loan, balance, payments and the cash book stay as they are.
+    if (!canStaff_(db, user, 'staff_set_inactive')) throw new Error('Marking inactive is disabled for staff');
     const l = loanOf(op.loan_id);
     if (!l) throw new Error('Loan not found');
     const on = op.inactive === true || op.inactive === 'true';
@@ -611,12 +665,14 @@ function applyOp_(db, op, user, at) {
     fx.push({ t: 'append', tab: 'Weeks', row: Object.assign({}, w, { total_opening_override: override === null ? '' : override, counted_cash: '', diff: '' }) });
 
   } else if (type === 'weekSave') {
+    if (!canStaff_(db, user, 'staff_save_cashbook')) throw new Error('Saving cash book figures is disabled for staff');
     const w = rowWeek();
     const figs = weekFigures_(op);
     Object.assign(w, figs);
     if (Object.keys(figs).length) fx.push({ t: 'weekSet', week: op.week_date, did: distOf_(w), vals: figs });
 
   } else if (type === 'weekClose') {
+    if (!canStaff_(db, user, 'staff_close_week')) throw new Error('Closing the week is disabled for staff');
     const w = rowWeek();
     const figs = weekFigures_(op);
     const old = Object.assign({}, w);
@@ -728,6 +784,32 @@ function applyOp_(db, op, user, at) {
     if (!c) throw new Error('Unknown category');
     c.active = 'FALSE';
     fx.push({ t: 'rowEdit', tab: 'Categories', key: 'cat_id', id: c.cat_id, vals: { active: 'FALSE' } });
+
+  } else if (type === 'loanLink') {
+    if (!canStaff_(db, user, 'staff_link_accounts')) throw new Error('Linking accounts is disabled for staff');
+    const l1 = loanOf(op.loan_id);
+    if (!l1) throw new Error('Loan not found');
+    if (op.unlink) {
+      l1.link_id = '';
+      fx.push({ t: 'loanEdit', loan_id: l1.loan_id, vals: { link_id: '' } });
+    } else {
+      const l2 = loanOf(op.target_loan_id);
+      if (!l2) throw new Error('Target loan not found');
+      const grp = l1.link_id || l2.link_id || ('G-' + l1.loan_id);
+      l1.link_id = grp;
+      l2.link_id = grp;
+      fx.push({ t: 'loanEdit', loan_id: l1.loan_id, vals: { link_id: grp } });
+      fx.push({ t: 'loanEdit', loan_id: l2.loan_id, vals: { link_id: grp } });
+    }
+
+  } else if (type === 'settingsSet') {
+    if (user.role !== 'admin') throw new Error('Only admin can change settings');
+    const keys = Object.keys(op.settings || {});
+    keys.forEach(function (k) {
+      const v = op.settings[k];
+      db.settings[k] = v;
+      fx.push({ t: 'settingSet', key: k, value: v });
+    });
 
   } else throw new Error('Unknown entry type');
   return fx;
