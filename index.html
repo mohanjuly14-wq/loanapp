@@ -34,7 +34,7 @@ button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 button.sm{padding:5px 9px;font-size:13px}
 input,select{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;width:100%}
 input.amt{text-align:right}
-.seg{display:flex;gap:6px}.seg button{flex:1}
+.seg{display:flex;gap:6px;border:1.5px solid transparent;border-radius:12px;padding:2px;transition:border-color .15s}.seg button{flex:1}
 .tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);z-index:6}
 .tabs button{flex:1;border:0;border-radius:0;padding:7px 4px 8px;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px}
 .tabs button svg{opacity:.55}
@@ -148,12 +148,11 @@ input:checked + .slider:before{transform:translateX(18px)}
 .hero{box-sizing:border-box;height:112px;padding:12px;margin-bottom:20px}.hero .v{font-size:26px;margin-top:4px}.hero .hlg{margin-top:4px}
 @media (prefers-reduced-motion:reduce){.wkc .sg i{animation:none}}
 @keyframes ndg{0%,100%{box-shadow:0 0 0 0 rgba(217,119,6,0);background-color:#fff}50%{box-shadow:0 0 0 4px rgba(217,119,6,.45);background-color:#FFF4DC}}
-input.nudge,.seg.nudge{border:1.5px solid #D97706;animation:ndg 1.1s ease-in-out infinite}
-.seg.nudge{border-radius:12px;padding:2px}
+input.nudge,.seg.nudge,input.amt:focus + .seg{border-color:#D97706;animation:ndg 1.1s ease-in-out infinite}
 .ndb{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--tx);margin-top:12px;padding:10px;border:1.5px solid transparent;border-radius:10px}
 .ndb.nudge{border-color:#D97706;animation:ndg 1.1s ease-in-out infinite}
 .ndt{margin-left:auto;font-size:11px;font-weight:700;color:#B45309;text-transform:uppercase;letter-spacing:.04em}
-@media (prefers-reduced-motion:reduce){input.nudge,.ndb.nudge,.seg.nudge{animation:none;background-color:#FFF4DC}}
+@media (prefers-reduced-motion:reduce){input.nudge,.ndb.nudge,.seg.nudge,input.amt:focus + .seg{animation:none;background-color:#FFF4DC}}
 
 .dst{margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#E6F1FB 0%,#EEEDFE 55%,#FBEAF0 100%);border:1px solid #CECBF6;border-radius:14px;padding:7px 10px}
 .dst b{font-weight:600;font-size:13px;color:#26215C;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dst p{margin:0;font-size:10px;color:#534AB7}
