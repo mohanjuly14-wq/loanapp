@@ -835,9 +835,12 @@ function applyOp_(db, op, user, at) {
 
   } else if (type === 'settingsSet') {
     if (user.role !== 'admin') throw new Error('Only admin can change settings');
-    const keys = Object.keys(op.settings || {});
+    const pairs = op.settings ? Object.assign({}, op.settings) : {};
+    if (op.key !== undefined) pairs[op.key] = op.val !== undefined ? op.val : op.value;
+    const keys = Object.keys(pairs);
+    if (!keys.length) throw new Error('No setting provided');
     keys.forEach(function (k) {
-      const v = op.settings[k];
+      const v = pairs[k];
       db.settings[k] = v;
       fx.push({ t: 'settingSet', key: k, value: v });
     });

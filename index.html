@@ -320,7 +320,7 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=47"></script>
+<script src="shared.js?v=48"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -1262,6 +1262,7 @@ function opLabel(o){
     case 'routeCash':return['Cash in hand · '+((S.db&&S.db.routes.find(r=>r.route_id===o.route_id)||{}).name||o.route_id),inr(o.amount)];
     case 'loanEdit':return['Edit details · '+(o.customer||nm(o.loan_id)),''];
     case 'loanInactive':return[(o.inactive?'Mark inactive':'Mark active')+' · '+nm(o.loan_id),''];
+    case 'settingsSet':return['Permission setting',(o.key||'')+' = '+(o.val!==undefined?o.val:o.value)];
     case 'routeOrder':return[o.remove?'Remove route order from '+fmtDate(o.week_date):'Route order'+(S.snap&&o.week_date>S.snap.week_date?' from '+fmtDate(o.week_date):''),(o.order||[]).map(id=>((S.db&&S.db.routes.find(r=>r.route_id===id)||{}).name||id)).join(' > ')];
     case 'loanOrder':return['Customer order · '+((S.db&&S.db.routes.find(r=>r.route_id===o.route_id)||{}).name||o.route_id),(o.order||[]).length+' customers'];
     case 'weekStart':return['Start week '+fmtDate(o.week_date),''];
@@ -2074,8 +2075,8 @@ function dashboardView(){
   ${ds.length?weeksCard(sel,scope[0]):''}
   <div class="hero"><div><div class="k">COLLECTED${vw?' · WEEK '+fmtDate(vw).slice(0,5):''} · ${esc(selName).toUpperCase()}</div><div class="v">&#8377;${inr(coll)}</div><div class="hlg"><span><i style="background:#5DCAA5"></i>${paid} paid</span><span><i style="background:#EF9F27"></i>${notPaid} not paid</span><span><i style="background:#F09595"></i><b style="color:#F7C1C1">${inact} inactive</b></span></div></div>${ring}</div>
   ${ds.length?'':'<div class="empty">No active district. Open Districts to add one.</div>'}
-  <div class="trc"><div class="row"><b style="font-size:15px">Weekly trend</b><span class="chip ok">${esc(selName)} · ${rows.length} weeks</span></div>
-   <div class="trch">${chips}</div><p class="sub" style="margin:0 0 4px">Tap a chip to show or hide a line. Tap a week for its figures.</p>${trendSvg(rows,vw)}<div class="sy" id="trtip" style="margin:6px 0 0;padding:7px 10px;border-radius:10px;font-size:12px;${rows.length>1?'':'display:none'}">${weekTip(cur)}</div></div>
+  ${admin?`<div class="trc"><div class="row"><b style="font-size:15px">Weekly trend</b><span class="chip ok">${esc(selName)} · ${rows.length} weeks</span></div>
+   <div class="trch">${chips}</div><p class="sub" style="margin:0 0 4px">Tap a chip to show or hide a line. Tap a week for its figures.</p>${trendSvg(rows,vw)}<div class="sy" id="trtip" style="margin:6px 0 0;padding:7px 10px;border-radius:10px;font-size:12px;${rows.length>1?'':'display:none'}">${weekTip(cur)}</div></div>`:''}
   ${alerts}
   <p style="margin:12px 2px 8px;font-size:15px;font-weight:600">Quick actions</p>
   <div class="qb">
@@ -2168,7 +2169,10 @@ function bindPerms(){
   document.querySelectorAll('[data-pk]').forEach(inp=>{
     inp.onchange=async e=>{
       const k=e.target.dataset.pk,v=e.target.checked?1:0;
-      await tryOp({type:'settingsSet',key:k,val:v},'Permission updated');
+      if(await tryOp({type:'settingsSet',key:k,val:v},'Permission updated')){
+        S.db.settings=S.db.settings||{};
+        S.db.settings[k]=v;
+      }
     };
   });
 }
