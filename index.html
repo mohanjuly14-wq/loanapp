@@ -1391,7 +1391,7 @@ function startWeekPage(){
   const home=`<nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="shome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
   let body;
   if(startQueued)body=`<p class="sub" style="text-align:center;padding:20px 8px">A new week is already waiting to sync. Open the Queue to upload it.</p>`;
-  else if(!canNew)body=`<p class="sub" style="text-align:center;padding:20px 8px">Close the current week (${esc(fmtDate(last.week_date))}) first. Then you can start the next one here.</p>`;
+  else if(!canNew)body=`<p class="sub" style="text-align:center;padding:20px 8px">Close the current week (${esc(fmtDate(last.week_date))}) first. Then you can start the next one here.</p><div style="text-align:center;margin-top:8px"><button class="pri sm" id="sw_tocash">Open Cash book &rsaquo;</button></div>`;
   else body=`<p class="sub" style="text-align:center;margin:4px 0 10px">${last?'The new week must come after '+esc(fmtDate(last.week_date))+'.':esc(sn.district||'This district')+' has no week yet. This starts its first week.'}</p>
   <div class="card"><label>1. Week date (use the Sunday, as YYYY-MM-DD)</label><input id="sw_d" value="${esc(sug)}" autocapitalize="off">
   <p class="sub" style="margin:2px 0 0">${last?'Suggested: one week after the last week.':'Suggested: the latest week of your other district. Change it if different.'}</p>
@@ -1403,6 +1403,7 @@ function startWeekPage(){
 }
 function bindStartWeek(){
   const h=$('#shome');if(h)h.onclick=goHome;
+  const tc=$('#sw_tocash');if(tc)tc.onclick=()=>{S.sub=null;S.tab='cash';render()};
   const g=$('#sw_go');if(g)g.onclick=async()=>{const d=$('#sw_d').value.trim();
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){$('#sw_e').textContent='Enter the date as YYYY-MM-DD, for example 2026-12-20';return}
     S.weekSel=null;
@@ -1991,7 +1992,10 @@ function weeksCard(sel,d){
       }
     }
     return`<button type="button" class="wk${dt===cur?' on':''}" data-dw="${dt}" aria-label="Week ${fmtDate(dt)}">${warnDot}<span>${wd}</span><b>${dt.slice(8,10)}.${dt.slice(5,7)}</b></button>`}).join('');
-  return`<div class="wkc"><div class="wkh"><span class="wki">${ic('cal','#fff',18)}</span><b>Weeks</b></div>${dates.length?`<div class="wkw"><div class="wkr">${chips}</div></div>`:'<p class="sub" style="margin:6px 0 0">No weeks started for this district yet.</p>'}</div>`;
+  const lastWk=dates.length?dates[dates.length-1]:'',nextDate=lastWk?addDays_(lastWk,7):'';
+  const nextWd=nextDate?DAY[new Date(nextDate+'T00:00:00Z').getUTCDay()]:'+';
+  const addChip=S.user.role==='admin'?`<button type="button" class="wk" id="wk_add_btn" aria-label="Start next week" style="background:#fff;border:1.5px dashed var(--pri);color:var(--pri)"><span style="color:var(--pri)">${nextWd}</span><b style="color:var(--pri)">${nextDate?'+'+nextDate.slice(8,10)+'.'+nextDate.slice(5,7):'+ Start'}</b></button>`:'';
+  return`<div class="wkc"><div class="wkh"><span class="wki">${ic('cal','#fff',18)}</span><b>Weeks</b></div>${(dates.length||addChip)?`<div class="wkw"><div class="wkr">${chips}${addChip}</div></div>`:'<p class="sub" style="margin:6px 0 0">No weeks started for this district yet.</p>'}</div>`;
 }
 /* Customers and outstanding balance of a district as of a week: loans started by then, minus payments up to that week.
    For the district's current week this equals the server figure, so the numbers agree. */
@@ -2083,6 +2087,7 @@ function bindDashboard(){
     sh[k]=!sh[k];render()});
   document.querySelectorAll('[data-dw]').forEach(b=>b.onclick=()=>{const id=selId(),dd=(S.dash||[]).find(x=>x.district_id===id);if(!dd)return;S.dwk=S.dwk||{};S.dwk[id]={wk:b.dataset.dw,cur:dd.week_date};render()});
   document.querySelectorAll('[data-wk]').forEach(r=>r.onclick=()=>{S.trWk=r.dataset.wk;const row=trendData(selId()).find(x=>x.dt===S.trWk),tp=$('#trtip');if(tp)tp.innerHTML=weekTip(row)});
+  const ab=$('#wk_add_btn');if(ab)ab.onclick=()=>{const id=selId();if(!id)return;switchDist(id,true);S.home=false;S.hs=null;S.tab='more';S.sub='start';render();window.scrollTo(0,0)};
   document.querySelectorAll('[data-go="queue"]').forEach(b=>b.onclick=()=>enterDist(selId()||(S.dash[0]&&S.dash[0].district_id),'queue'));
   const rf=$('#rfs');if(rf)rf.onclick=()=>syncNow(true);
   const go=(title,fn)=>{const id=selId();if(id)fn(id);else pickDist(title,fn)};
