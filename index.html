@@ -572,7 +572,12 @@ function collectView(closed){
   const inRoute=allR?sn.loans.slice():sn.loans.filter(l=>l.route_id===S.route);
   /* New loan = loans given in the app during the week being viewed (rows loaded from Excel are not counted, same as the Updated screen) */
   const newDis=((S.db&&S.db.dis)||[]).filter(x=>x.week_date===sn.week_date&&!isAcc_(x)&&String(x.entry_id).indexOf('IMP-')!==0);
-  const newMap={};newDis.forEach(x=>newMap[x.loan_id]=x.adapu_mode==='upi'?'upi':'cash');
+  const newMap={},newAdapuMap={},newModeMap={};
+  newDis.forEach(x=>{
+    newMap[x.loan_id]=x.adapu_mode==='upi'?'upi':'cash';
+    newAdapuMap[x.loan_id]=(newAdapuMap[x.loan_id]||0)+x.adapu;
+    newModeMap[x.loan_id]=x.adapu_mode==='upi'?'UPI':'cash';
+  });
   const isNew=l=>newMap[l.loan_id]!==undefined;
   const isPaid=l=>!l.inactive&&l.paid_week>0;
   const paidC=l=>!l.inactive&&l.entries.some(e=>e.mode!=='upi');
@@ -668,8 +673,19 @@ function collectView(closed){
     const totalOwed=(lk.count>1&&lk.totalBal!==l.balance&&!isClosed)?` · Total owed: ${inr(lk.totalBal)}`:'';
     const wkTxt=isClosed?'Loan completed':(l.overdue?'overdue wk '+l.elapsed:'Wk '+(l.elapsed!==null?l.elapsed:0));
     const agentTxt=(allR?esc(rName[l.route_id]||'')+(l.agent?' · ':''):'')+(l.agent?esc(l.agent):'');
-    const subLeft=l.paid_week?(agentTxt?agentTxt+' · Bal '+inr(l.balance)+totalOwed:'Bal '+inr(l.balance)+totalOwed):(agentTxt?agentTxt+' · weekly '+inr(l.weekly_amt)+totalOwed:'weekly '+inr(l.weekly_amt)+totalOwed);
-    const rightChip=(ent.length&&paidTxt)?`<span class="chip ok" style="white-space:nowrap">${paidTxt}</span>`:`<span class="chip" style="white-space:nowrap">Bal ${inr(l.balance)}</span>`;
+    let subLeft,rightChip;
+    if(S.filter==='nw'){
+      const disAmt=newAdapuMap[l.loan_id]||l.payable;
+      const disMode=newModeMap[l.loan_id]||'cash';
+      subLeft=agentTxt?agentTxt+' · weekly '+inr(l.weekly_amt)+totalOwed:'weekly '+inr(l.weekly_amt)+totalOwed;
+      rightChip=`<span class="chip ok" style="white-space:nowrap">${inr(disAmt)} ${disMode}</span>`;
+    }else if(S.filter==='p'||S.filter==='pc'||S.filter==='pu'){
+      subLeft=agentTxt?agentTxt+' · Bal '+inr(l.balance)+totalOwed:'Bal '+inr(l.balance)+totalOwed;
+      rightChip=(ent.length&&paidTxt)?`<span class="chip ok" style="white-space:nowrap">${paidTxt}</span>`:`<span class="chip" style="white-space:nowrap">Bal ${inr(l.balance)}</span>`;
+    }else{
+      subLeft=agentTxt?agentTxt+' · weekly '+inr(l.weekly_amt)+totalOwed:'weekly '+inr(l.weekly_amt)+totalOwed;
+      rightChip=`<span class="chip" style="white-space:nowrap">Bal ${inr(l.balance)}</span>`;
+    }
     return`<div class="lrow ${l.inactive?'inact':''} ${isClosed?'closed':''}" data-h="${l.loan_id}"><div style="flex:1;min-width:0"><p class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${isClosed?'<span class="chip closed" style="background:#E2E6EA;color:#495057;font-size:10px;margin-right:4px">CLOSED</span>':''}${esc(l.customer)}${acctBadge}</p><p class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${subLeft}</p></div><div style="text-align:right;flex:none;margin-left:8px">${rightChip}<p class="sub" style="margin:3px 0 0;text-align:right;white-space:nowrap">${wkTxt}</p></div><span class="lar">&rsaquo;</span></div>`}).join(''):'';
   const cards=compact?'':list.map(l=>{
     const isClosed=l.status==='closed';
@@ -692,8 +708,27 @@ function collectView(closed){
     ${closed||isClosed?'':`<div class="row" style="margin-top:8px;align-items:stretch"><input class="amt" style="width:96px" inputmode="numeric" placeholder="${inr(l.weekly_amt)}" data-a="${l.loan_id}" value="${esc(d.amt)}">
     <div class="seg" style="flex:1"><button data-m="${l.loan_id}:cash" class="${d.mode==='cash'?'on':''}">Cash</button><button data-m="${l.loan_id}:upi" class="${d.mode==='upi'?'on':''}">UPI</button></div>
     <button class="pri" data-s="${l.loan_id}">Save</button></div>`}</div>`}).join('');
-  const sum=list.reduce((t,l)=>t+l.paid_week,0);
-  return rt+`<p class="sub" style="margin:0 2px 8px">${list.length} of ${total} loans · collected ${inr(sum)}</p>`+((compact?rows:cards)||'<div class="empty">No loans match.</div>');
+  let sumTxt='';
+  if(S.filter==='nw'){
+    const totGiven=list.reduce((t,l)=>t+(newAdapuMap[l.loan_id]||l.payable||0),0);
+    sumTxt=`${list.length} of ${total} loans · loans given ${inr(totGiven)}`;
+  }else if(S.filter==='p'||S.filter==='pc'||S.filter==='pu'){
+    const totColl=list.reduce((t,l)=>{
+      const ent=(sf==='c'||S.filter==='pc')?l.entries.filter(e=>e.mode!=='upi'):(sf==='u'||S.filter==='pu')?l.entries.filter(e=>e.mode==='upi'):l.entries;
+      return t+ent.reduce((a,b)=>a+b.amount,0);
+    },0);
+    sumTxt=`${list.length} of ${total} loans · collected ${inr(totColl)}`;
+  }else if(S.filter==='np'){
+    const totWeekly=list.reduce((t,l)=>t+l.weekly_amt,0);
+    sumTxt=`${list.length} of ${total} loans · weekly pending ${inr(totWeekly)}`;
+  }else if(S.filter==='in'){
+    const totInact=list.reduce((t,l)=>t+l.balance,0);
+    sumTxt=`${list.length} of ${total} loans · balance ${inr(totInact)}`;
+  }else{
+    const totColl=list.reduce((t,l)=>t+l.paid_week,0);
+    sumTxt=`${list.length} of ${total} loans · collected ${inr(totColl)}`;
+  }
+  return rt+`<p class="sub" style="margin:0 2px 8px">${sumTxt}</p>`+((compact?rows:cards)||'<div class="empty">No loans match.</div>');
 }
 /* Scroll hints: a raised, softly pulsing arrow at the edge of every sideways-scrolling row while there is more to see. */
 function scrollHints(){
