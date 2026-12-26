@@ -189,7 +189,7 @@ function snapshot_(db, week, user, did) {
     const bal = round2_(l.payable - (paidAll[l.loan_id] || 0));
     const el = weeksElapsed_(week || lastWeek, l.start_date);
     return { loan_id: l.loan_id, route_id: l.route_id, customer: l.customer, agent: l.agent, phones: phonesOf_(l), weekly_amt: l.weekly_amt,
-             balance: bal, elapsed: el, inactive: isInactive_(l), inactive_by: l.inactive_by || '', inactive_at: l.inactive_at || '',
+             balance: bal, elapsed: el, start_date: l.start_date || '', inactive: isInactive_(l), inactive_by: l.inactive_by || '', inactive_at: l.inactive_at || '',
              overdue: !isInactive_(l) && el !== null && el > after && el < 99 && bal !== 0,
              paid_week: paidWeek[l.loan_id] || 0, entries: weekEntries[l.loan_id] || [],
              status: l.status, link_id: l.link_id || '' };

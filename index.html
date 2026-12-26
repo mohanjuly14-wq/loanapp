@@ -273,6 +273,13 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 .wkb .bn.no{background:var(--bg);color:var(--mut)}
 .wkb .c.g small,.wkb .c.g .val{color:var(--mut)}
 .wkb .c.g input,.wkb .c.g button{opacity:.5;background:var(--bg)}
+.dots-row{display:flex;align-items:center;justify-content:space-between;background:#F8FAFC;border:1px solid #EEF2F6;border-radius:8px;padding:4px 8px;margin:6px 0 5px}
+.dots-strip{display:flex;align-items:center;gap:5px;flex:1;overflow-x:auto}
+.pdot{width:9px;height:9px;border-radius:50%;flex:none}
+.pdot.paid{background:#10B981;box-shadow:0 0 0 1.5px rgba(16,185,129,.25)}
+.pdot.missed{background:#EF4444;box-shadow:0 0 0 1.5px rgba(239,68,68,.25)}
+.pdot.future{background:#CBD5E1}
+.dots-stat{font-size:10px;font-weight:600;color:var(--mut);margin-left:8px;white-space:nowrap}
 
 
 .mt{display:flex;margin:0 12px;position:relative}
@@ -320,7 +327,7 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=48"></script>
+<script src="shared.js?v=49"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -567,6 +574,28 @@ function bindLogin(){
 }
 
 /* ---- collect ---- */
+function loanDots(l, curWeek){
+  const pays=(S.db&&S.db.payments||[]).filter(p=>p.loan_id===l.loan_id);
+  const pMap={};pays.forEach(p=>{pMap[p.week_date]=(pMap[p.week_date]||0)+p.amount});
+  const el=l.start_date?weeksElapsed_(curWeek,l.start_date):null;
+  const elapsed=(el!==null&&el>=0&&el<99)?(el+1):1;
+  const total=Math.max(10,elapsed);
+  let paidN=0;
+  const dots=[];
+  for(let i=0;i<total;i++){
+    const wDate=l.start_date?addDays_(l.start_date,i*7):null;
+    if(i<elapsed){
+      const isPaid=wDate?(pMap[wDate]||0)>0:(i===0&&l.paid_week>0);
+      if(isPaid){paidN++;dots.push('<span class="pdot paid" title="Wk '+(i+1)+': Paid"></span>')}
+      else dots.push('<span class="pdot missed" title="Wk '+(i+1)+': Missed"></span>');
+    }else{
+      dots.push('<span class="pdot future" title="Wk '+(i+1)+': Future"></span>');
+    }
+  }
+  const statCls=(paidN<elapsed&&elapsed>2)?' style="color:var(--bad)"':'';
+  return`<div class="dots-row"><div class="dots-strip">${dots.join('')}</div><span class="dots-stat"${statCls}>${paidN} / ${elapsed} paid</span></div>`;
+}
+
 function collectView(closed){
   const sn=S.snap;if(!sn.routes.length)return'<div class="empty">No routes yet.</div>';
   if(!S.route||(S.route!=='all'&&!sn.routes.some(r=>r.route_id===S.route)))S.route=sn.routes[0].route_id;
@@ -706,6 +735,7 @@ function collectView(closed){
     return`<div class="card ${isClosed?'closed':dupGroups_(l.entries).length?'dbl':l.inactive?'inact':l.overdue?'od':''}">${l.inactive?'<div class="itag">INACTIVE</div>':''}<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;flex-wrap:wrap"><p class="nm" data-h="${l.loan_id}" style="cursor:pointer;margin:0;flex:0 1 auto;min-width:0">${isClosed?'<span class="chip" style="background:#E2E6EA;color:#495057;font-size:10px;margin-right:4px">CLOSED</span>':''}${esc(l.customer)}${acctBadge} <span style="color:var(--mut);font-weight:400">&rsaquo;</span></p>${icons}</div>
     <p class="sub" data-h="${l.loan_id}" style="cursor:pointer">${allR?esc(rName[l.route_id]||'')+(l.agent?' · ':''):''}${l.agent?esc(l.agent)+' · ':''}${wkText}${totalOwed}</p></div>
     <div style="margin-left:8px;text-align:right;flex:none"><span class="chip" style="white-space:nowrap">Bal ${inr(l.balance)}</span><p class="sub" style="margin:3px 0 0;white-space:nowrap">weekly ${inr(l.weekly_amt)}</p></div></div>
+    ${loanDots(l,sn.week_date)}
     ${saved||bad?`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${saved} ${bad}</div>`:''}
     ${closed||isClosed?'':`<div class="row" style="margin-top:8px;align-items:stretch"><input class="amt" style="width:96px" inputmode="numeric" placeholder="${inr(l.weekly_amt)}" data-a="${l.loan_id}" value="${esc(d.amt)}">
     <div class="seg" style="flex:1"><button data-m="${l.loan_id}:cash" class="${d.mode==='cash'?'on':''}">Cash</button><button data-m="${l.loan_id}:upi" class="${d.mode==='upi'?'on':''}">UPI</button></div>
@@ -2078,15 +2108,15 @@ function dashboardView(){
   ${admin?`<div class="trc"><div class="row"><b style="font-size:15px">Weekly trend</b><span class="chip ok">${esc(selName)} · ${rows.length} weeks</span></div>
    <div class="trch">${chips}</div><p class="sub" style="margin:0 0 4px">Tap a chip to show or hide a line. Tap a week for its figures.</p>${trendSvg(rows,vw)}<div class="sy" id="trtip" style="margin:6px 0 0;padding:7px 10px;border-radius:10px;font-size:12px;${rows.length>1?'':'display:none'}">${weekTip(cur)}</div></div>`:''}
   ${alerts}
-  <p style="margin:12px 2px 8px;font-size:15px;font-weight:600">Quick actions</p>
+  ${admin?`<p style="margin:12px 2px 8px;font-size:15px;font-weight:600">Quick actions</p>
   <div class="qb">
    ${tile('exp','exp','#FAECE7','#993C1D','Expenses',esc(selName)+' · &#8377;'+inr(exp))}
-   ${admin?tile('order','order','#EEEDFE','#534AB7','Route order',esc(selName)):''}
-   ${admin?tile('excel','excel','#EAF3DE','#3B6D11','Excel controls',esc(selName)):''}
-   ${admin?tile('perms','gear','#FBEAF0','#A32D2D','Permissions','Staff permissions'):''}
+   ${tile('order','order','#EEEDFE','#534AB7','Route order',esc(selName))}
+   ${tile('excel','excel','#EAF3DE','#3B6D11','Excel controls',esc(selName))}
+   ${tile('perms','gear','#FBEAF0','#A32D2D','Permissions','Staff permissions')}
    ${tile('report','report','#E1F5EE','#0F6E56','Report',esc(selName))}
-   ${admin?tile('maint','pin','#FAEEDA','#854F0B','Districts','Manage routes'):''}
-  </div>
+   ${tile('maint','pin','#FAEEDA','#854F0B','Districts','Manage routes')}
+  </div>`:''}
   <div class="sy"><div><span class="sub" style="margin:0">Last sync</span><div style="font-size:13px;font-weight:600">${esc(syncTxt)}</div></div>${(pend||fail)?`<button class="chip ${fail?'bad':'warn'}" data-go="queue" style="cursor:pointer">${pend?pend+' waiting to upload':''}${pend&&fail?' · ':''}${fail?fail+' rejected':''}</button>`:'<span class="chip ok">Up to date</span>'}</div></main>
   <nav class="hbar"><button class="on">${ic('collect','#085041',20)}Home</button><button data-go="queue">${ic('sync','#3B6D11',20)}Queue${pend+fail?' ('+(pend+fail)+')':''}</button><button id="lo">${ic('out','currentColor',20)}Sign out</button></nav>`;
 }
