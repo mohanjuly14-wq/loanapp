@@ -2044,7 +2044,7 @@ function dashboardView(){
    ${admin?tile('excel','excel','#EAF3DE','#3B6D11','Excel controls',esc(selName)):''}
    ${admin?tile('perms','gear','#FBEAF0','#A32D2D','Permissions','Staff permissions'):''}
    ${tile('report','report','#E1F5EE','#0F6E56','Report',esc(selName))}
-   ${admin?tile('maint','pin','#FAEEDA','#854F0B','Districts','Manage districts and routes',1).replace('class="sub dn" style="color:'+dcol+'"','class="sub"'):''}
+   ${admin?tile('maint','pin','#FAEEDA','#854F0B','Districts','Manage routes'):''}
   </div>
   <div class="sy"><div><span class="sub" style="margin:0">Last sync</span><div style="font-size:13px;font-weight:600">${esc(syncTxt)}</div></div>${(pend||fail)?`<button class="chip ${fail?'bad':'warn'}" data-go="queue" style="cursor:pointer">${pend?pend+' waiting to upload':''}${pend&&fail?' · ':''}${fail?fail+' rejected':''}</button>`:'<span class="chip ok">Up to date</span>'}</div></main>
   <nav class="hbar"><button class="on">${ic('collect','#085041',20)}Home</button><button data-go="queue">${ic('sync','#3B6D11',20)}Queue${pend+fail?' ('+(pend+fail)+')':''}</button><button id="lo">${ic('out','currentColor',20)}Sign out</button></nav>`;
