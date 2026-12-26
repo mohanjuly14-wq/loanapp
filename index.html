@@ -327,7 +327,7 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=50"></script>
+<script src="shared.js?v=51"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -550,7 +550,7 @@ function render(){
    <button data-t="updated" class="${isUp?'on up':''}">${ic('clock','#854F0B',20)}Updated</button>
    <button data-t="queue" class="${isQ?'on up':''}">${ic('sync','#3B6D11',20)}Queue${pend+fail?' ('+(pend+fail)+')':''}</button>
   </nav></div>${S.toast?`<div class="toast">${esc(S.toast)}</div>`:''}`;
-  a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;S.sub=null;const hb=$('#hb5');if(hb)hb.scrollLeft=0;render()});
+  a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(S.weekSel){S.weekSel=null;rebuild()}S.tab=b.dataset.t;S.sub=null;const hb=$('#hb5');if(hb)hb.scrollLeft=0;render()});
   const gh=$('#gohome');if(gh)gh.onclick=goHome;
   const wp=$('#wkpick');if(wp)wp.onclick=weekPicker;
   if(S.tab==='collect')bindCollect(closed);
@@ -559,6 +559,15 @@ function render(){
   if(S.tab==='queue')bindQueue();
   if(S.tab==='more')bindMore();
   scrollHints();
+  scrollDots();
+}
+
+function scrollDots(){
+  requestAnimationFrame(()=>{
+    document.querySelectorAll('.dots-strip').forEach(el=>{
+      el.scrollLeft=el.scrollWidth;
+    });
+  });
 }
 
 function loginView(expired){return`<div class="login"><h1 style="font-size:22px">Loan Collection</h1><p class="sub">${expired?'Sign in again to sync. Your waiting entries are kept.':'Sign in to continue'}</p>
@@ -577,15 +586,18 @@ function bindLogin(){
 function loanDots(l, curWeek){
   const pays=(S.db&&S.db.payments||[]).filter(p=>p.loan_id===l.loan_id);
   const pMap={};pays.forEach(p=>{pMap[p.week_date]=(pMap[p.week_date]||0)+p.amount});
-  const el=l.start_date?weeksElapsed_(curWeek,l.start_date):null;
-  const elapsed=(el!==null&&el>=0&&el<99)?(el+1):1;
+  const dweeks=(S.snap&&S.snap.weeks)||[];
+  const firstAppWeek=dweeks.length?dweeks[0].week_date:(l.start_date||curWeek);
+  const baseDate=(l.start_date&&l.start_date>firstAppWeek)?l.start_date:firstAppWeek;
+  const el=baseDate?weeksElapsed_(curWeek,baseDate):null;
+  const elapsed=(el!==null&&el>=0)?(el+1):1;
   const total=Math.max(10,elapsed);
   let paidN=0;
   const dots=[];
   for(let i=0;i<total;i++){
-    const wDate=l.start_date?addDays_(l.start_date,i*7):null;
+    const wDate=addDays_(baseDate,i*7);
     if(i<elapsed){
-      const isPaid=wDate?(pMap[wDate]||0)>0:(i===0&&l.paid_week>0);
+      const isPaid=(pMap[wDate]||0)>0;
       if(isPaid){paidN++;dots.push('<span class="pdot paid" title="Wk '+(i+1)+': Paid"></span>')}
       else dots.push('<span class="pdot missed" title="Wk '+(i+1)+': Missed"></span>');
     }else{
@@ -915,14 +927,14 @@ function weekPicker(){
   const nw=$('#wp_new');if(nw)nw.onclick=()=>{m.remove();S.tab='more';S.sub='start';render();window.scrollTo(0,0)};
 }
 function bindCollect(closed){
-  $('#rt').onchange=e=>{S.route=e.target.value;render()};
-  $('#q').oninput=e=>{S.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p)};
-  const qx=$('#qx');if(qx)qx.onclick=()=>{S.q='';render();$('#q').focus()}; /* clear the search in one tap */
+  $('#rt').onchange=e=>{if(S.weekSel){S.weekSel=null;rebuild()}S.route=e.target.value;render();scrollDots()};
+  $('#q').oninput=e=>{S.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p);scrollDots()};
+  const qx=$('#qx');if(qx)qx.onclick=()=>{S.q='';render();$('#q').focus();scrollDots()}; /* clear the search in one tap */
   /* the route/search/filter card sticks just under the page header, so only the customer list scrolls */
   const setHH=()=>{const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')};
   setHH();if(!window._hhr){window._hhr=1;window.addEventListener('resize',setHH)}
-  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;S.subFilter='all';render()});
-  document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{S.subFilter=b.dataset.sf;render()});
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(S.weekSel){S.weekSel=null;rebuild()}S.filter=b.dataset.f;S.subFilter='all';render();scrollDots()});
+  document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{if(S.weekSel){S.weekSel=null;rebuild()}S.subFilter=b.dataset.sf;render();scrollDots()});
   document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=e=>{e.stopPropagation();editModal(b.dataset.edit,true)});
   $('#newloan').onclick=()=>{if(S.route==='all')S.nlPick=true;newLoanModal()};
   const sb=$('#sortbtn');if(sb)sb.onclick=sortMenu;
@@ -1484,7 +1496,7 @@ function historyView(closed){
   </div>`:'';
 
   const top=`<header><div class="row"><button class="sm" id="hb">&larr; Back</button><span class="chip ${h.status==='open'?'ok':''}">${h.status==='open'?'Open':'Closed'}</span></div>
-  <h1 style="margin-top:8px">${esc(h.customer)}</h1><p class="sub">${h.agent?'Agent '+esc(h.agent)+' · ':''}route ${esc(h.route)}${h.start_date?' · started '+fmtDate(h.start_date):''} · Wk ${h.elapsed!==null?h.elapsed:0}</p>
+  <h1 style="margin-top:8px">${esc(h.customer)}</h1><p class="sub">${h.agent?'Agent '+esc(h.agent)+' · ':''}route ${esc(h.route)}${h.start_date?' · started '+fmtDate(h.start_date):''}</p>
   ${phs?`<div style="margin-top:8px;font-size:14px">${phs}</div>`:''}
   ${linkBanner}
   ${h.inactive?`<div class="instrip">Inactive · marked by ${esc(h.inactive_by||'user')}${h.inactive_at?', '+esc(fmtDate(h.inactive_at.slice(0,10))):''}</div>`:''}
@@ -1493,14 +1505,14 @@ function historyView(closed){
   const waiting=qIds();
   const met=(l,v)=>`<div class="card" style="margin:0;padding:10px"><div class="sub" style="margin:0">${l}</div><div style="font-size:16px;font-weight:600">${v}</div></div>`;
   const given=h.given.length?h.given.map(g=>`<div class="card"><div class="row"><div><p class="nm">${fmtDate(g.week_date)}</p><p class="sub">Writing charge ${inr(g.charge)} · waived ${inr(g.waived)}</p></div><b>${inr(g.adapu)}</b></div></div>`).join(''):'<div class="card"><p class="sub" style="margin:0">Loan given: not recorded</p></div>';
-  const totalWeeks=h.lines.length;
-  const lines=h.lines.map((x,idx)=>{
-    const wkNum=totalWeeks-idx;
+  const paidLines=(h.lines||[]).filter(x=>x.amount>0||(x.entries&&x.entries.length>0));
+  const totalPaid=paidLines.length;
+  const lines=paidLines.map((x,idx)=>{
+    const pNum=totalPaid-idx;
     const en=x.entries.map(e=>`<span class="chip">${e.mode==='upi'?'UPI':'Cash'}</span> <span class="sub">${waiting.has(e.id)?'waiting to sync':e.imported?'imported from Excel':'by '+esc(e.by)+(e.at?' · '+esc(e.at.slice(11,16)):'')}</span>${canUndo&&x.week_status==='open'&&!e.imported?` <a href="#" data-rev="${esc(e.id)}" style="color:var(--pri);font-size:12px">undo</a>`:''}`).join('<br>');
-    const none=!x.entries.length&&!x.amount;
     const dg=dupGroups_(x.entries).length;
-    return`<div class="card ${dg?'dbl':''}"><div class="row"><div><p class="nm">Wk ${wkNum} · ${fmtDate(x.week_date)}${dg?' <span class="dblchip" style="cursor:default">Possible double</span>':''}</p><p class="sub">${none?'No payment · week missed':en||'&nbsp;'}${x.reversals?' · '+x.reversals+' undone':''}</p></div>
-    <div style="text-align:right"><b style="${none?'color:var(--mut)':''}">${inr(x.amount)}</b><p class="sub" style="margin:0">Balance ${inr(x.balance)}</p></div></div></div>`}).join('');
+    return`<div class="card ${dg?'dbl':''}"><div class="row"><div><p class="nm">Payment ${pNum} · ${fmtDate(x.week_date)}${dg?' <span class="dblchip" style="cursor:default">Possible double</span>':''}</p><p class="sub">${en||'&nbsp;'}${x.reversals?' · '+x.reversals+' undone':''}</p></div>
+    <div style="text-align:right"><b>${inr(x.amount)}</b><p class="sub" style="margin:0">Balance ${inr(x.balance)}</p></div></div></div>`}).join('');
   const linkedList=(h.linked||[]).map(lk=>`<div class="card ${lk.status==='closed'?'closed':''}" style="background:#FAF8FF;border-color:#D8D3F8;margin-bottom:6px">
     <div class="row">
       <div>
@@ -1517,7 +1529,7 @@ function historyView(closed){
 
   return top+`<main><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">${met('Payable',inr(h.payable))}${met('Balance',inr(h.balance))}${met('Weekly',inr(h.weekly_amt))}${met('Paid so far',inr(h.paid))}</div>
   <p class="sub" style="margin:8px 2px">Loan given</p>${given}
-  <p class="sub" style="margin:8px 2px">Payments · newest first</p>${lines||'<div class="empty">No weeks yet.</div>'}
+  <p class="sub" style="margin:8px 2px">Payments · newest first</p>${lines||'<div class="card"><p class="sub" style="margin:0">No payments yet.</p></div>'}
   ${linkedSec}</main>`;
 }
 function bindHistory(closed){
