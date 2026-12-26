@@ -320,7 +320,7 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=46"></script>
+<script src="shared.js?v=47"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -1127,16 +1127,10 @@ function cbAll(cb,closed){
     :`<div class="c"><small>Cash closing (book)</small><b>${inr(cb.cash_closing)}</b></div><div class="c"><small>Cash in hand</small><b>${has?inr(cb.counted_cash):'<span style="color:var(--mut)">not entered</span>'}</b></div>`;
   S.fsBadge=m==='upi'?'<span class="sub" style="font-size:11px">UPI is checked against the bank</span>':ti?`<div class="ban ${ti.cls}"><span>${ti.ti}</span><span class="df">${ti.df}</span></div>`:'';
   /* the tally itself is in the fixed card on top; here only Close week (from the Cash or Total tab) */
-  const allWks=(S.db&&S.db.weeks||[]).filter(w=>(w.district_id||'D1')===(cb.district_id||S.snap.district_id||'D1'));
-  const lastWk=allWks.length?allWks[allWks.length-1].week_date:'';
-  const isEmpty=t.collection===0&&t.adapu===0&&t.charge===0&&t.expense===0;
-  const canDel=!closed&&S.user.role==='admin'&&cb.week_date===lastWk&&isEmpty&&allWks.length>1;
-  const delBtn=canDel?`<div style="margin-top:14px;text-align:center"><button type="button" class="bad" id="wk_del_btn" style="width:100%;padding:10px;border-radius:12px;background:#FFF5F5;border:1.5px solid var(--bad);color:var(--bad);font-weight:600;cursor:pointer">Delete empty week ${fmtDate(cb.week_date)}</button></div>`:'';
   const tally=m==='upi'?`<div class="lg"><div class="pad"><p class="sub" style="margin:0">Close the week from the Cash or Total tab.</p></div></div>`:
   `<div class="lg"><div class="sec">Close week</div><div class="pad">
   ${closed?`<p class="sub" style="margin:0">Closed by ${esc(cb.closed_by)} ${esc(cb.closed_at)}${cb.note?' · '+esc(cb.note):''}</p>`:`<p class="sub" style="margin:0">${has?'Locks this week. The tally in the top card is stored with it.':'Needs the week\'s Cash in hand saved in the top card.'}</p><div class="btnrow"><button class="pri" id="h_cl" ${has?'':'disabled'}>Close week</button></div>`}
-  ${closed&&S.user.role==='admin'?'<div class="btnrow"><button id="h_ro">Reopen week</button></div>':''}
-  ${delBtn}</div></div>`;
+  ${closed&&S.user.role==='admin'?'<div class="btnrow"><button id="h_ro">Reopen week</button></div>':''}</div></div>`;
   return`<div class="lg">${ledger(all,'All routes · cash book',fmtDate(cb.week_date),MODE_CLOSE[m])}</div>
   <div class="lg"><div class="sec" style="display:flex;justify-content:space-between;align-items:center"><span>By route · swipe sideways</span><button type="button" id="cb_fs" class="sm">Full screen</button></div><div class="wrapx">${table}</div></div>${tally}`;
 }
@@ -1245,13 +1239,6 @@ function bindCash(closed){
   if(!$('#h_cl'))return;
   $('#h_cl').onclick=async()=>{if(!confirm('Close this week? Entries will be locked.'))return;
     await tryOp({type:'weekClose',week_date:S.snap.week_date},'Week closed')};
-  const delWk=$('#wk_del_btn');
-  if(delWk)delWk.onclick=async()=>{
-    if(!confirm('Delete empty week '+fmtDate(S.snap.week_date)+'? This removes this future week.'))return;
-    if(await tryOp({type:'weekDelete',week_date:S.snap.week_date,district_id:S.snap.district_id},'Week deleted')){
-      S.weekSel=null;rebuild();render();
-    }
-  };
 }
 
 /* ---- queue ---- */
@@ -2001,9 +1988,22 @@ function weeksCard(sel,d){
   if(!sel||!d)return'';
   const dates=[...new Set(((S.db&&S.db.weeks)||[]).filter(w=>(w.district_id||'D1')===sel).map(w=>w.week_date))].sort();
   const cur=viewWeek(sel),DAY=DAYN;
+  const lastWk=dates.length?dates[dates.length-1]:'';
+  const lastRow=((S.db&&S.db.weeks)||[]).find(x=>(x.district_id||'D1')===sel&&x.week_date===lastWk);
+  const loanRoute={};(S.db.loans||[]).forEach(l=>{loanRoute[l.loan_id]=l.route_id});
+  const hasPay=(S.db.payments||[]).some(p=>p.week_date===lastWk&&routeDist_(S.db,loanRoute[p.loan_id])===sel);
+  const hasDis=(S.db.dis||[]).some(d=>d.week_date===lastWk&&!isAcc_(d)&&routeDist_(S.db,loanRoute[d.loan_id])===sel);
+  const hasExp=(S.db.exp||[]).some(x=>x.week_date===lastWk&&routeDist_(S.db,x.route_id)===sel);
+  const isLastEmpty=lastRow&&lastRow.status!=='closed'&&dates.length>1&&!hasPay&&!hasDis&&!hasExp;
+  const canEdit=S.user.role==='admin'&&isLastEmpty;
+  if(!canEdit&&S.wkEdit)S.wkEdit=false;
+
   const chips=dates.map(dt=>{
     const wd=DAY[new Date(dt+'T00:00:00Z').getUTCDay()];
     const w=((S.db&&S.db.weeks)||[]).find(x=>(x.district_id||'D1')===sel&&x.week_date===dt);
+    if(S.wkEdit&&dt===lastWk&&isLastEmpty){
+      return`<button type="button" class="wk del" data-delwk="${dt}" aria-label="Delete empty week ${fmtDate(dt)}" style="background:#FFF5F5;border:1.5px solid var(--bad);color:var(--bad);cursor:pointer"><span style="color:var(--bad)">Delete</span><b>✕ ${dt.slice(8,10)}.${dt.slice(5,7)}</b></button>`;
+    }
     let warnDot='';
     if(w&&w.status!=='closed'){
       const cb=cashBook_(S.db,dt,sel);
@@ -2014,11 +2014,12 @@ function weeksCard(sel,d){
     return`<button type="button" class="wk${dt===cur?' on':''}" data-dw="${dt}" aria-label="Week ${fmtDate(dt)}">${warnDot}<span>${wd}</span><b>${dt.slice(8,10)}.${dt.slice(5,7)}</b></button>`}).join('');
   const dw=((S.db&&S.db.weeks)||[]).filter(w=>(w.district_id||'D1')===sel);
   const openWeeks=dw.filter(w=>w.status!=='closed');
-  const canAddMore=openWeeks.length<2;
-  const lastWk=dates.length?dates[dates.length-1]:'',nextDate=lastWk?addDays_(lastWk,7):'';
+  const canAddMore=openWeeks.length<2&&!S.wkEdit;
+  const nextDate=lastWk?addDays_(lastWk,7):'';
   const nextWd=nextDate?DAY[new Date(nextDate+'T00:00:00Z').getUTCDay()]:'+';
   const addChip=(S.user.role==='admin'&&canAddMore)?`<button type="button" class="wk" id="wk_add_btn" aria-label="Start next week" style="background:#fff;border:1.5px dashed var(--pri);color:var(--pri)"><span style="color:var(--pri)">${nextWd}</span><b style="color:var(--pri)">${nextDate?'+'+nextDate.slice(8,10)+'.'+nextDate.slice(5,7):'+ Start'}</b></button>`:'';
-  return`<div class="wkc"><div class="wkh"><span class="wki">${ic('cal','#fff',18)}</span><b>Weeks</b></div>${(dates.length||addChip)?`<div class="wkw"><div class="wkr">${chips}${addChip}</div></div>`:'<p class="sub" style="margin:6px 0 0">No weeks started for this district yet.</p>'}</div>`;
+  const editBtn=canEdit?`<button type="button" id="wk_edit_btn" style="background:none;border:0;color:#185FA5;font-weight:600;font-size:12px;cursor:pointer;padding:2px 6px">${S.wkEdit?'Done':'Edit'}</button>`:'';
+  return`<div class="wkc"><div class="wkh" style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;align-items:center;gap:6px"><span class="wki">${ic('cal','#fff',18)}</span><b>Weeks</b></div>${editBtn}</div>${(dates.length||addChip)?`<div class="wkw"><div class="wkr">${chips}${addChip}</div></div>`:'<p class="sub" style="margin:6px 0 0">No weeks started for this district yet.</p>'}</div>`;
 }
 /* Customers and outstanding balance of a district as of a week: loans started by then, minus payments up to that week.
    For the district's current week this equals the server figure, so the numbers agree. */
@@ -2110,6 +2111,14 @@ function bindDashboard(){
     sh[k]=!sh[k];render()});
   document.querySelectorAll('[data-dw]').forEach(b=>b.onclick=()=>{const id=selId(),dd=(S.dash||[]).find(x=>x.district_id===id);if(!dd)return;S.dwk=S.dwk||{};S.dwk[id]={wk:b.dataset.dw,cur:dd.week_date};render()});
   document.querySelectorAll('[data-wk]').forEach(r=>r.onclick=()=>{S.trWk=r.dataset.wk;const row=trendData(selId()).find(x=>x.dt===S.trWk),tp=$('#trtip');if(tp)tp.innerHTML=weekTip(row)});
+  const eb=$('#wk_edit_btn');if(eb)eb.onclick=()=>{S.wkEdit=!S.wkEdit;render()};
+  document.querySelectorAll('[data-delwk]').forEach(b=>b.onclick=async()=>{
+    const wk=b.dataset.delwk,sel=selId();
+    if(!confirm('Delete empty week '+fmtDate(wk)+'? This removes this future week.'))return;
+    if(await tryOp({type:'weekDelete',week_date:wk,district_id:sel},'Week deleted')){
+      S.wkEdit=false;S.dwk=null;S.weekSel=null;rebuild();render();
+    }
+  });
   const ab=$('#wk_add_btn');if(ab)ab.onclick=()=>{const id=selId();if(!id)return;switchDist(id,true);S.home=false;S.hs=null;S.tab='more';S.sub='start';render();window.scrollTo(0,0)};
   document.querySelectorAll('[data-go="queue"]').forEach(b=>b.onclick=()=>enterDist(selId()||(S.dash[0]&&S.dash[0].district_id),'queue'));
   const rf=$('#rfs');if(rf)rf.onclick=()=>syncNow(true);
