@@ -221,7 +221,7 @@ function dashboard_(db, user) {
     db.payments.forEach(function (p) { seen(loanRt[p.loan_id], p.entered_at); });
     db.dis.forEach(function (x) { seen(loanRt[x.loan_id], x.entered_at); });
     db.exp.forEach(function (x) { seen(x.route_id, x.entered_at); });
-    return { district_id: d.district_id, name: d.name, routes: sn.routes.length, week_date: sn.week_date, status: wk ? wk.status : '',
+    return { district_id: d.district_id, name: d.name, category: d.category || '', routes: sn.routes.length, week_date: sn.week_date, status: wk ? wk.status : '',
              collected: cb ? cb.totals.collection : 0, upi: cb ? cb.totals.upi : 0, closing: cb ? cb.total_closing : 0,
              customers: sn.loans.length, active: act.length, inactive: sn.loans.length - act.length,
              paid: act.filter(function (l) { return l.paid_week > 0; }).length,
@@ -706,7 +706,8 @@ function applyOp_(db, op, user, at) {
     if (!name) throw new Error('District name needed');
     if ((db.districts || []).some(function (d) { return d.name.toLowerCase() === name.toLowerCase(); })) throw new Error('That district already exists');
     const did = 'D' + id.replace(/[^\w]/g, '').slice(0, 10);
-    const row = { district_id: did, name: name, sort: (db.districts || []).length + 1, active: 'TRUE' };
+    const category = String(op.category || '').trim().slice(0, 40);
+    const row = { district_id: did, name: name, sort: (db.districts || []).length + 1, active: 'TRUE', category: category };
     db.districts = db.districts || [];
     db.districts.push(row);
     fx.push({ t: 'append', tab: 'Districts', row: row });
@@ -725,6 +726,9 @@ function applyOp_(db, op, user, at) {
     if (op.active !== undefined) {
       vals.active = op.active ? 'TRUE' : 'FALSE';
       if (!op.active && db.districts.filter(function (x) { return x !== d && isOn_(x.active); }).length === 0) throw new Error('At least one district must stay active');
+    }
+    if (op.category !== undefined) {
+      vals.category = String(op.category || '').trim().slice(0, 40);
     }
     if (!Object.keys(vals).length) throw new Error('Nothing to change');
     Object.assign(d, vals);

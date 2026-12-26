@@ -152,7 +152,10 @@ input.nudge,.seg.nudge,input.amt:focus + .seg{border-color:#D97706;animation:ndg
 .ndb{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--tx);margin-top:12px;padding:10px;border:1.5px solid transparent;border-radius:10px}
 .ndb.nudge{border-color:#D97706;animation:ndg 1.1s ease-in-out infinite}
 .ndt{margin-left:auto;font-size:11px;font-weight:700;color:#B45309;text-transform:uppercase;letter-spacing:.04em}
-@media (prefers-reduced-motion:reduce){input.nudge,.ndb.nudge,.seg.nudge,input.amt:focus + .seg{animation:none;background-color:#FFF4DC}}
+.wk{position:relative}
+.wkwarn{position:absolute;top:-3px;right:-3px;width:10px;height:10px;background:#E24B4A;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1.5px #E24B4A;animation:pulseRed 1.2s infinite;z-index:2}
+@keyframes pulseRed{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(226,75,74,.7)}50%{transform:scale(1.2);box-shadow:0 0 0 4px rgba(226,75,74,0)}}
+@media (prefers-reduced-motion:reduce){input.nudge,.ndb.nudge,.seg.nudge,input.amt:focus + .seg,.wkwarn{animation:none;background-color:#FFF4DC}}
 
 .dst{margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:linear-gradient(135deg,#E6F1FB 0%,#EEEDFE 55%,#FBEAF0 100%);border:1px solid #CECBF6;border-radius:14px;padding:7px 10px}
 .dst b{font-weight:600;font-size:13px;color:#26215C;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dst p{margin:0;font-size:10px;color:#534AB7}
@@ -317,7 +320,7 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=43"></script>
+<script src="shared.js?v=44"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -1977,8 +1980,17 @@ function weeksCard(sel,d){
   if(!sel||!d)return'';
   const dates=[...new Set(((S.db&&S.db.weeks)||[]).filter(w=>(w.district_id||'D1')===sel).map(w=>w.week_date))].sort();
   const cur=viewWeek(sel),DAY=DAYN;
-  const chips=dates.map(dt=>{const wd=DAY[new Date(dt+'T00:00:00Z').getUTCDay()];
-    return`<button type="button" class="wk${dt===cur?' on':''}" data-dw="${dt}" aria-label="Week ${fmtDate(dt)}"><span>${wd}</span><b>${dt.slice(8,10)}.${dt.slice(5,7)}</b></button>`}).join('');
+  const chips=dates.map(dt=>{
+    const wd=DAY[new Date(dt+'T00:00:00Z').getUTCDay()];
+    const w=((S.db&&S.db.weeks)||[]).find(x=>(x.district_id||'D1')===sel&&x.week_date===dt);
+    let warnDot='';
+    if(w&&w.status!=='closed'){
+      const cb=cashBook_(S.db,dt,sel);
+      if(cb&&(cb.counted_cash===null||(cb.diff!==0&&cb.diff!==null))){
+        warnDot=`<span class="wkwarn" title="Untallied: Difference &#8377;${inr(cb.diff||0)}"></span>`;
+      }
+    }
+    return`<button type="button" class="wk${dt===cur?' on':''}" data-dw="${dt}" aria-label="Week ${fmtDate(dt)}">${warnDot}<span>${wd}</span><b>${dt.slice(8,10)}.${dt.slice(5,7)}</b></button>`}).join('');
   return`<div class="wkc"><div class="wkh"><span class="wki">${ic('cal','#fff',18)}</span><b>Weeks</b></div>${dates.length?`<div class="wkw"><div class="wkr">${chips}</div></div>`:'<p class="sub" style="margin:6px 0 0">No weeks started for this district yet.</p>'}</div>`;
 }
 /* Customers and outstanding balance of a district as of a week: loans started by then, minus payments up to that week.
@@ -2018,7 +2030,7 @@ function dashboardView(){
   // Slim district cards, pinned inside the top header so they stay on screen while the page scrolls.
   const cards=ds.map((d,i)=>{const col=DCOL[i%DCOL.length];
     const isSel=sel===d.district_id,st=isSel?' sel':' dim',af=asOfWeek(d,viewWeek(d.district_id));
-    return`<button class="dc${st}" data-d="${esc(d.district_id)}" style="${isSel?'background:'+col+';border-color:'+col:'border-color:'+col}">${isSel?`<span class="stag" style="color:${col};border-color:${col}">&#10003; Selected</span>`:''}<div class="row"><b style="font-size:14px">${esc(d.name)}</b><span class="go" data-open="1" role="button" aria-label="Open ${esc(d.name)}" style="${isSel?'background:#fff;color:'+col:'border:1.5px solid '+col+';color:'+col}">&rsaquo;</span></div><span class="sub" style="display:block;font-size:10px">${af.customers} customers · ${d.routes} routes</span>
+    return`<button class="dc${st}" data-d="${esc(d.district_id)}" style="${isSel?'background:'+col+';border-color:'+col:'border-color:'+col}">${isSel?`<span class="stag" style="color:${col};border-color:${col}">&#10003; Selected</span>`:''}<div class="row"><b style="font-size:14px">${esc(d.name)}${d.category?`<span style="font-size:9.5px;padding:1px 5px;border-radius:6px;background:rgba(255,255,255,.25);color:inherit;font-weight:600;margin-left:4px;vertical-align:middle">${esc(d.category)}</span>`:''}</b><span class="go" data-open="1" role="button" aria-label="Open ${esc(d.name)}" style="${isSel?'background:#fff;color:'+col:'border:1.5px solid '+col+';color:'+col}">&rsaquo;</span></div><span class="sub" style="display:block;font-size:10px">${af.customers} customers · ${d.routes} routes</span>
     <span class="dpo">&#8377;${inr(af.outstanding)} <i>outstanding</i></span></button>`}).join('');
   const dbl=scope.filter(d=>d._dbl>0),od=odN,pend=S.queue.filter(o=>!o.failed).length,fail=S.queue.filter(o=>o.failed).length;
   const alerts=dbl.map(d=>`<button class="al r" data-d="${esc(d.district_id)}" data-tab="cash"><span>${d._dbl} possible ${d._dbl===1?'double':'doubles'} · ${esc(d.name)}${vw?' · wk '+fmtDate(vw).slice(0,5):''}</span><span>Check &rsaquo;</span></button>`).join('')
@@ -2164,12 +2176,12 @@ function maintView(){
         <div style="display:flex;align-items:center;gap:8px;min-width:0">
           <span style="font-size:13px;color:var(--pri);flex:none;transition:transform .15s;transform:${isExp?'rotate(90deg)':'none'}">&#9654;</span>
           <div style="min-width:0">
-            <b style="font-size:16px">${esc(d.name)}</b>
+            <b style="font-size:16px">${esc(d.name)}</b>${d.category?`<span class="chip" style="font-size:10px;background:#EEEDFE;color:#534AB7;border:1px solid #CECBF6;margin-left:4px">${esc(d.category)}</span>`:''}
             <p class="sub" style="margin:0">${nCust} customers · ${mine.length} routes (${nOn} active)</p>
           </div>
         </div>
         <span style="flex:none;display:flex;gap:4px;align-items:center" onclick="event.stopPropagation()">
-          <button class="sm" data-dn="${esc(d.district_id)}">Rename</button>
+          <button class="sm" data-de="${esc(d.district_id)}">Edit</button>
           <button class="tg ${isOn_(d.active)?'on':'off'}" data-dt="${esc(d.district_id)}">${isOn_(d.active)?'Active':'Inactive'}</button>
         </span>
       </div>
@@ -2188,6 +2200,48 @@ function maintView(){
   <button class="pri" id="m_ad_btm" style="width:100%;margin-top:4px">+ Add another district</button>
   </main>`+home;
 }
+function askDistrict(title,curName,curCat,okLabel){
+  return new Promise(res=>{
+    const isDaily=String(curCat||'').toLowerCase().indexOf('daily')===0;
+    let day='Sunday';
+    const mDay=String(curCat||'').match(/Weekly\s*-\s*(\w+)/i);
+    if(mDay)day=mDay[1];
+    const m=document.createElement('div');m.className='modal';
+    m.innerHTML=`<div class="sheet"><h1 style="font-size:17px">${esc(title)}</h1>
+      <label>District name</label><input id="ad_n" value="${esc(curName||'')}">
+      <label style="margin-top:10px">Collection Schedule</label>
+      <div class="seg" style="margin-top:4px">
+        <button type="button" id="ad_td" class="${isDaily?'on':''}">Daily</button>
+        <button type="button" id="ad_tw" class="${!isDaily?'on':''}">Weekly</button>
+      </div>
+      <div id="ad_wbx" style="margin-top:10px;display:${isDaily?'none':'block'}">
+        <label>Weekly collection day</label>
+        <select id="ad_day" style="margin-top:4px">
+          ${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'].map(d=>`<option value="${d}" ${d.toLowerCase()===day.toLowerCase()?'selected':''}>${d}</option>`).join('')}
+        </select>
+      </div>
+      <div class="err" id="ad_e"></div>
+      <div class="row" style="margin-top:14px">
+        <button id="ad_x" style="flex:1">Cancel</button>
+        <button class="pri" id="ad_s" style="flex:1">${esc(okLabel||'Save')}</button>
+      </div>
+    </div>`;
+    document.body.appendChild(m);
+    let mode=isDaily?'daily':'weekly';
+    const td=$('#ad_td'),tw=$('#ad_tw'),wbx=$('#ad_wbx'),ni=$('#ad_n');
+    td.onclick=()=>{mode='daily';td.className='on';tw.className='';wbx.style.display='none'};
+    tw.onclick=()=>{mode='weekly';tw.className='on';td.className='';wbx.style.display='block'};
+    setTimeout(()=>{try{ni.focus()}catch(e){}},50);
+    $('#ad_x').onclick=()=>{m.remove();res(null)};
+    $('#ad_s').onclick=()=>{
+      const name=ni.value.trim();
+      if(!name){$('#ad_e').textContent='Enter a district name';return}
+      const cat=mode==='daily'?'Daily':'Weekly - '+$('#ad_day').value;
+      m.remove();
+      res({name:name,category:cat});
+    };
+  });
+}
 function askText(title,label,val,okLabel){
   return new Promise(res=>{
     const m=document.createElement('div');m.className='modal';
@@ -2201,12 +2255,12 @@ function bindMaint(){
   const back=$('#mback');if(back)back.onclick=()=>{S.hs=null;render();window.scrollTo(0,0)};
   const xg=$('#x_go');if(xg)xg.onclick=()=>{const id=selId();if(!id)return;switchDist(id,true);S.home=false;S.hs=null;S.tab='cash';S.cbRoute=(S.snap.cashbook&&S.snap.cashbook.lines[0])?S.snap.cashbook.lines[0].route_id:'all';render();window.scrollTo(0,0)};
   const db=S.db||{};
-  const addDist=async()=>{const n=await askText('Add district','District name','','Add');if(n)await tryOp({type:'districtAdd',name:n},'District added')};
+  const addDist=async()=>{const r=await askDistrict('Add District','','Weekly - Sunday','Add');if(r)await tryOp({type:'districtAdd',name:r.name,category:r.category},'District added')};
   const ad=$('#m_ad');if(ad)ad.onclick=addDist;
   const ad2=$('#m_ad2');if(ad2)ad2.onclick=addDist;
   const adb=$('#m_ad_btm');if(adb)adb.onclick=addDist;
   document.querySelectorAll('[data-dexp]').forEach(el=>el.onclick=()=>{const id=el.dataset.dexp;S.expDist=S.expDist||{};const cur=S.expDist[id]!==undefined?S.expDist[id]:(id===selId()||(db.districts||[]).length===1);S.expDist[id]=!cur;render()});
-  document.querySelectorAll('[data-dn]').forEach(b=>b.onclick=async()=>{const d=db.districts.find(x=>x.district_id===b.dataset.dn);const n=await askText('Rename district','District name',d.name);if(n&&n!==d.name)await tryOp({type:'districtEdit',district_id:d.district_id,name:n},'District renamed')});
+  document.querySelectorAll('[data-de]').forEach(b=>b.onclick=async()=>{const d=db.districts.find(x=>x.district_id===b.dataset.de);const r=await askDistrict('Edit District',d.name,d.category||'Weekly - Sunday','Save');if(r&&(r.name!==d.name||r.category!==(d.category||'')))await tryOp({type:'districtEdit',district_id:d.district_id,name:r.name,category:r.category},'District updated')});
   document.querySelectorAll('[data-dt]').forEach(b=>b.onclick=async()=>{const d=db.districts.find(x=>x.district_id===b.dataset.dt);const on=isOn_(d.active);
     if(on&&!confirm('Make '+d.name+' inactive? It will be hidden from the dashboard. Nothing is deleted.'))return;
     await tryOp({type:'districtEdit',district_id:d.district_id,active:!on},on?'District made inactive':'District made active')});
