@@ -658,13 +658,38 @@ function applyOp_(db, op, user, at) {
     const last = dw.length ? dw[dw.length - 1] : null;
     if (last && week <= last.week_date) throw new Error('New week must be after ' + last.week_date);
     if (last && week !== addDays_(last.week_date, 7)) throw new Error('You can only start the next week (' + addDays_(last.week_date, 7) + ')');
-    if (last && last.status !== 'closed' && user.role !== 'admin') throw new Error('Close ' + last.week_date + ' first');
+    const openWeeks = dw.filter(function (w) { return w.status !== 'closed'; });
+    if (openWeeks.length >= 1 && user.role !== 'admin') throw new Error('Close ' + openWeeks[0].week_date + ' first');
+    if (openWeeks.length >= 2) throw new Error('You already have 2 open weeks (' + openWeeks[0].week_date + ' and ' + openWeeks[1].week_date + '). Close earlier weeks first.');
     const first = Number(op.first_route_opening);
     if (!(first >= 0)) throw new Error('Enter the opening cash held by the first route');
     const override = last ? null : Number(op.total_opening || 0);
     const w = { week_date: week, total_opening_override: override, first_route_opening: first, head_collection: 0, head_adapu: 0, head_patru: 0, head_expense: 0, counted_cash: null, diff: null, status: 'open', closed_by: '', closed_at: '', note: '', district_id: did };
     db.weeks.push(w);
     fx.push({ t: 'append', tab: 'Weeks', row: Object.assign({}, w, { total_opening_override: override === null ? '' : override, counted_cash: '', diff: '' }) });
+
+  } else if (type === 'weekDelete') {
+    if (user.role !== 'admin') throw new Error('Only admin can delete a week');
+    const week = op.week_date;
+    if (!isDate_(week)) throw new Error('Bad week date');
+    const did = distFor();
+    const w = weekRow_(db, week, did);
+    if (!w) throw new Error('Week not found');
+    if (w.status === 'closed') throw new Error('Cannot delete a closed week');
+    const dw = weeksOf_(db, did);
+    const last = dw.length ? dw[dw.length - 1] : null;
+    if (last && last.week_date !== week) throw new Error('Only the latest week can be deleted');
+    const loanRoute = {};
+    (db.loans || []).forEach(function (l) { loanRoute[l.loan_id] = l.route_id; });
+    const hasPay = (db.payments || []).some(function (p) { return p.week_date === week && routeDist_(db, loanRoute[p.loan_id]) === did; });
+    if (hasPay) throw new Error('Cannot delete week: payments have been entered in this week');
+    const hasDis = (db.dis || []).some(function (d) { return d.week_date === week && !isAcc_(d) && routeDist_(db, loanRoute[d.loan_id]) === did; });
+    if (hasDis) throw new Error('Cannot delete week: loans have been given in this week');
+    const hasExp = (db.exp || []).some(function (x) { return x.week_date === week && routeDist_(db, x.route_id) === did; });
+    if (hasExp) throw new Error('Cannot delete week: expenses have been entered in this week');
+    const idx = db.weeks.findIndex(function (x) { return x.week_date === week && distOf_(x) === did; });
+    if (idx >= 0) db.weeks.splice(idx, 1);
+    fx.push({ t: 'weekDelete', week: week, did: did });
 
   } else if (type === 'weekSave') {
     if (!canStaff_(db, user, 'staff_save_cashbook')) throw new Error('Saving cash book figures is disabled for staff');
