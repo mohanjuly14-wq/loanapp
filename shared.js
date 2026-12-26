@@ -156,7 +156,8 @@ function snapshot_(db, week, user, did) {
   did = did || firstDistrict_(db);
   const dweeks = weeksOf_(db, did);
   const lastWeek = dweeks.length ? dweeks[dweeks.length - 1].week_date : '';
-  const openWeek = dweeks.filter(function (w) { return w.status !== 'closed'; })[0];
+  const openWeeks = dweeks.filter(function (w) { return w.status !== 'closed'; });
+  const openWeek = openWeeks.length ? openWeeks[openWeeks.length - 1] : null;
   week = week || (openWeek ? openWeek.week_date : lastWeek);
   // A week before the district's latest one is shown "as of" that week: balances count only payments up to it,
   // and only loans that had started by then are listed. The latest week behaves exactly as before.
@@ -656,7 +657,8 @@ function applyOp_(db, op, user, at) {
     const dw = weeksOf_(db, did);
     const last = dw.length ? dw[dw.length - 1] : null;
     if (last && week <= last.week_date) throw new Error('New week must be after ' + last.week_date);
-    if (last && last.status !== 'closed') throw new Error('Close ' + last.week_date + ' first');
+    if (last && week !== addDays_(last.week_date, 7)) throw new Error('You can only start the next week (' + addDays_(last.week_date, 7) + ')');
+    if (last && last.status !== 'closed' && user.role !== 'admin') throw new Error('Close ' + last.week_date + ' first');
     const first = Number(op.first_route_opening);
     if (!(first >= 0)) throw new Error('Enter the opening cash held by the first route');
     const override = last ? null : Number(op.total_opening || 0);

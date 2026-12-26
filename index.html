@@ -320,7 +320,7 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=44"></script>
+<script src="shared.js?v=45"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -521,30 +521,29 @@ function render(){
   const pend=S.queue.filter(o=>!o.failed).length, fail=S.queue.filter(o=>o.failed).length;
   if(S.home){a.innerHTML=dashboardView()+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindDashboard();scrollHints();return}
   if(S.reord&&S.tab==='collect'&&!S.hist){a.innerHTML=reorderPage()+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindReorder();return}
-  if(S.tab==='queue'){a.innerHTML=queuePage()+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindQueue();return}
   if(S.tab==='more'&&S.sub==='order'&&!S.hist){a.innerHTML=orderPage()+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindOrder();return}
   if(S.tab==='more'&&S.sub==='start'&&!S.hist){a.innerHTML=startWeekPage()+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindStartWeek();return}
   if(S.tab==='more'&&S.sub==='excel'&&!S.hist){a.innerHTML=excelPage()+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindExcel();return}
   if(S.hist){a.innerHTML=historyView(closed)+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindHistory(closed);return}
-  const isCash=S.tab==='cash',isUp=S.tab==='updated';
-  const tile=isUp?`<span style="width:42px;height:42px;border-radius:13px;background:#FAEEDA;display:flex;align-items:center;justify-content:center;flex:none">${ic('clock','#854F0B',26)}</span>`:isCash?`<span style="width:42px;height:42px;border-radius:13px;background:#E1F5EE;display:flex;align-items:center;justify-content:center;flex:none">${ic('cash','#0F6E56',26)}</span>`:`<span style="width:42px;height:42px;border-radius:13px;background:#E6F1FB;display:flex;align-items:center;justify-content:center;flex:none">${ic('collect','#185FA5',26)}</span>`;
+  const isCash=S.tab==='cash',isUp=S.tab==='updated',isQ=S.tab==='queue';
+  const tile=isUp?`<span style="width:42px;height:42px;border-radius:13px;background:#FAEEDA;display:flex;align-items:center;justify-content:center;flex:none">${ic('clock','#854F0B',26)}</span>`:isCash?`<span style="width:42px;height:42px;border-radius:13px;background:#E1F5EE;display:flex;align-items:center;justify-content:center;flex:none">${ic('cash','#0F6E56',26)}</span>`:isQ?`<span style="width:42px;height:42px;border-radius:13px;background:#EAF3DE;display:flex;align-items:center;justify-content:center;flex:none"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/><circle cx="12" cy="12" r="2.2" fill="#EF9F27" stroke="#EF9F27"/></svg></span>`:`<span style="width:42px;height:42px;border-radius:13px;background:#E6F1FB;display:flex;align-items:center;justify-content:center;flex:none">${ic('collect','#185FA5',26)}</span>`;
   a.innerHTML=`
   <header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${tile}<div style="min-width:0"><h1>${esc(sn.district||'')}</h1>
-  <p class="sub">${esc(S.user.name)}${isUp?' · Last updated':isCash?' · Cash book':''}</p></div></div>
+  <p class="sub">${esc(S.user.name)}${isUp?' · Last updated':isCash?' · Cash book':isQ?' · Upload queue':''}</p></div></div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
    ${S.online?'':'<span class="chip warn">Offline</span>'}
    ${closed?'<span class="chip ok">Closed · view only</span>':'<span class="chip warn">Open</span>'}
    ${pend?`<span class="chip warn">${pend} waiting</span>`:''}${fail?`<span class="chip bad">${fail} rejected</span>`:''}
   </div></div>${dateStrip(sn,closed)}</header>
-  <main>${S.tab==='collect'?collectView(closed):S.tab==='cash'?cashView(closed):isUp?updatedView():moreView()}</main>
+  <main>${S.tab==='collect'?collectView(closed):S.tab==='cash'?cashView(closed):isUp?updatedView():isQ?queueBody():moreView()}</main>
   <div class="hbw"><nav class="hbar hb5" id="hb5">
    <button id="gohome" aria-label="Back to dashboard">${ic('home','#085041',20)}Home</button>
    <button data-t="collect" class="${S.tab==='collect'?'on bl':''}">${ic('collect','#185FA5',20)}Collect</button>
    <button data-t="cash" class="${S.tab==='cash'?'on':''}">${ic('cash','#0F6E56',20)}Cash book</button>
    <button data-t="updated" class="${isUp?'on up':''}">${ic('clock','#854F0B',20)}Updated</button>
-   <button data-t="queue">${ic('sync','#3B6D11',20)}Queue${pend+fail?' ('+(pend+fail)+')':''}</button>
+   <button data-t="queue" class="${isQ?'on up':''}">${ic('sync','#3B6D11',20)}Queue${pend+fail?' ('+(pend+fail)+')':''}</button>
   </nav></div>${S.toast?`<div class="toast">${esc(S.toast)}</div>`:''}`;
-  a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;S.sub=null;render()});
+  a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;S.sub=null;const hb=$('#hb5');if(hb)hb.scrollLeft=0;render()});
   const gh=$('#gohome');if(gh)gh.onclick=goHome;
   const wp=$('#wkpick');if(wp)wp.onclick=weekPicker;
   if(S.tab==='collect')bindCollect(closed);
@@ -745,14 +744,14 @@ function scrollHints(){
     const L=host.querySelector('.sg.l'),R=host.querySelector('.sg.r');
     const upd=()=>{const max=el.scrollWidth-el.clientWidth;L.classList.toggle('on',el.scrollLeft>4);R.classList.toggle('on',max>4&&el.scrollLeft<max-4)};
     /* the menu rows (filter pills, bottom menu) stay exactly where the user scrolled them when the screen redraws after a tap */
-    const keep=el.classList.contains('fps')||el.id==='hb5',key=el.id==='hb5'?'hb5':'fps:'+S.tab;
+    const keep=el.classList.contains('fps'),key='fps:'+S.tab;
     window._sx=window._sx||{};
     el.onscroll=()=>{if(keep)window._sx[key]=el.scrollLeft;upd()};upd();setTimeout(upd,80);
+    if(el.id==='hb5'){el.scrollLeft=0;upd();return}
     if(keep&&window._sx[key]!==undefined){el.scrollTo({left:window._sx[key],behavior:'instant'});upd();return}
     // first time only: the screen you are on slides into view by itself
     const cur=el.querySelector('button.on');
     if(el.classList.contains('wkr')){const c=el.querySelector('.wk.on');if(c){el.scrollLeft=Math.max(0,c.offsetLeft-(el.clientWidth-c.offsetWidth)/2);upd()}}
-    if(cur&&el.id==='hb5'){const x=cur.offsetLeft-(el.clientWidth-cur.offsetWidth)/2;el.scrollLeft=Math.max(0,x);upd()}
   });
 }
 /* date range of the week being viewed, with its collected total */
@@ -875,7 +874,7 @@ function sortMenu(){
   m.querySelectorAll('[data-so]').forEach(b=>b.onclick=()=>{S.sort=b.dataset.so;m.remove();render()});
 }
 function weekPicker(){
-  const sn=S.snap,last=sn.weeks[sn.weeks.length-1],canNew=!last||last.status==='closed';
+  const sn=S.snap,last=sn.weeks[sn.weeks.length-1],canNew=S.user.role==='admin'||!last||last.status==='closed';
   const m=document.createElement('div');m.className='modal';
   m.innerHTML=`<div class="sheet"><h1 style="font-size:17px">Show week</h1>${sn.weeks.slice().reverse().map(w=>`<button data-wk="${w.week_date}" style="width:100%;margin-top:8px;text-align:left;display:flex;justify-content:space-between;padding:12px;${w.week_date===sn.week_date?'background:#E6F1FB;border-color:#185FA5;color:#0C447C;font-weight:600':''}"><span>${fmtDate(w.week_date)}</span><span>${w.status==='closed'?'Closed':'Open'}${w.week_date===sn.week_date?' &#10003;':''}</span></button>`).join('')||'<p class="sub">No weeks yet.</p>'}
   ${canNew?'<button class="pri" id="wp_new" style="width:100%;margin-top:12px">Start next week</button>':''}<button id="wp_x" style="width:100%;margin-top:8px">Cancel</button></div>`;
@@ -1302,13 +1301,18 @@ function queuePage(){
   const chips=(wait.length?`<span class="chip warn">${wait.length} waiting</span>`:'')+(rej.length?` <span class="chip bad">${rej.length} rejected</span>`:'');
   const qicon=`<span style="width:42px;height:42px;border-radius:13px;background:#EAF3DE;display:flex;align-items:center;justify-content:center;flex:none"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/><circle cx="12" cy="12" r="2.2" fill="#EF9F27" stroke="#EF9F27"/></svg></span>`;
   const head=`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${qicon}<div><h1>Queue</h1><p class="sub">All districts · ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div></div><div>${chips}</div></div></header>`;
+  return head+`<main>${queueBody()}</main><nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="qhome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
+}
+function queueBody(){
+  const wait=S.queue.filter(o=>!o.failed),rej=S.queue.filter(o=>o.failed);
+  const ls=lastSync?new Date(lastSync).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'';
   const syncBtn=`<button class="pri" id="sy" ${S.queue.length?'style="width:100%"':'style="margin-top:12px;padding:8px 22px"'}>${S.busy?'Syncing…':'Sync all districts'}</button>${S.lastErr&&!S.busy?`<p class="sub" style="color:var(--bad);text-align:center;margin:6px 0 0">${esc(S.lastErr)}</p>`:''}`;
   let body;
   if(!S.queue.length)body=`<div style="text-align:center;padding:26px 12px"><div style="width:46px;height:46px;border-radius:23px;background:#E1F5EE;color:#0F6E56;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:22px">&#10003;</div><b>Nothing waiting</b><p class="sub">Everything is synced${ls?' · '+esc(ls):''}</p>${syncBtn}</div>`;
   else body=syncBtn+`<p class="sub" style="text-align:center;margin:4px 0 12px">${ls?'Last synced '+esc(ls):'Not synced yet'}</p>`
     +(wait.length?`<p style="margin:0 2px 6px;font-size:12px;font-weight:600;color:var(--warn)">Waiting to upload (${wait.length})</p>`+wait.map(o=>queueRow(o,false)).join(''):'')
     +(rej.length?`<p style="margin:10px 2px 6px;font-size:12px;font-weight:600;color:var(--bad)">Rejected (${rej.length})</p>`+rej.map(o=>queueRow(o,true)).join(''):'');
-  return head+`<main>${body}</main><nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="qhome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
+  return body;
 }
 function queueView(){return queuePage()}
 function bindQueue(){
@@ -1323,7 +1327,7 @@ function moreView(){
   if(S.sub==='order')return orderScreen();
   if(S.sub==='excel')return excelScreen();
   const sn=S.snap,last=sn.weeks[sn.weeks.length-1];
-  const canNew=!last||last.status==='closed';
+  const canNew=S.user.role==='admin'||!last||last.status==='closed';
   const startQueued=S.queue.some(o=>o.type==='weekStart'&&!o.failed);
   const row=(id,t,s)=>`<button class="card" data-sub="${id}" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;cursor:pointer"><span><b>${t}</b><br><span class="sub">${s}</span></span><span style="font-size:20px;color:var(--mut)">&rsaquo;</span></button>`;
   return`<div class="card"><b>Week</b><label>Show week</label><select id="wk">${sn.weeks.slice().reverse().map(w=>`<option value="${w.week_date}" ${w.week_date===sn.week_date?'selected':''}>${fmtDate(w.week_date)} (${w.status})</option>`).join('')}</select></div>
@@ -1382,7 +1386,7 @@ function bindMore(){
 /* ---- Start a week (Queue style). Opened from Route order, and from the More tab link. Same rule as before: the new week must come after the district's last week, and the last week must be closed. ---- */
 function startWeekPage(){
   const sn=S.snap,last=sn.weeks[sn.weeks.length-1];
-  const canNew=!last||last.status==='closed';
+  const admin=S.user.role==='admin',canNew=admin||!last||last.status==='closed';
   const startQueued=S.queue.some(o=>o.type==='weekStart'&&!o.failed);
   let sug=sn.next_week||'';
   if(!sug){const all=((S.db&&S.db.weeks)||[]).map(w=>w.week_date).sort();if(all.length)sug=all[all.length-1]}
@@ -1392,7 +1396,7 @@ function startWeekPage(){
   let body;
   if(startQueued)body=`<p class="sub" style="text-align:center;padding:20px 8px">A new week is already waiting to sync. Open the Queue to upload it.</p>`;
   else if(!canNew)body=`<p class="sub" style="text-align:center;padding:20px 8px">Close the current week (${esc(fmtDate(last.week_date))}) first. Then you can start the next one here.</p><div style="text-align:center;margin-top:8px"><button class="pri sm" id="sw_tocash">Open Cash book &rsaquo;</button></div>`;
-  else body=`<p class="sub" style="text-align:center;margin:4px 0 10px">${last?'The new week must come after '+esc(fmtDate(last.week_date))+'.':esc(sn.district||'This district')+' has no week yet. This starts its first week.'}</p>
+  else body=`${last&&last.status!=='closed'?`<div class="card" style="background:#FFFBEB;border-color:#F59E0B;margin-bottom:10px"><p class="sub" style="color:#92400E;margin:0"><b>Note for Admin:</b> Week of ${esc(fmtDate(last.week_date))} is still open. You can start ${esc(fmtDate(sug))} now and reconcile/close the earlier week later.</p></div>`:''}<p class="sub" style="text-align:center;margin:4px 0 10px">${last?'The new week must come after '+esc(fmtDate(last.week_date))+'.':esc(sn.district||'This district')+' has no week yet. This starts its first week.'}</p>
   <div class="card"><label>1. Week date (use the Sunday, as YYYY-MM-DD)</label><input id="sw_d" value="${esc(sug)}" autocapitalize="off">
   <p class="sub" style="margin:2px 0 0">${last?'Suggested: one week after the last week.':'Suggested: the latest week of your other district. Change it if different.'}</p>
   <label>2. Starting balance (cash held at the start)</label><input id="sw_f" inputmode="numeric" value="${sn.cashbook?sn.cashbook.first_route_opening:0}">
@@ -1683,7 +1687,7 @@ function excelBody(){
   if(!st)return xlNote('')+`<div class="card"><p class="sub">Checking…</p></div>`;
   if(!st.connected){
     const r=x.report;
-    const dOpts=(S.db.districts||[]).map(d=>`<option value="${d.district_id}" ${d.district_id===(S.dist||selId()||'D1')?'selected':''}>${esc(d.name)} (${d.district_id})</option>`).join('');
+    const dOpts=(S.db.districts||[]).map(d=>`<option value="${d.district_id}" ${d.district_id===(S.dist||selId()||'D1')?'selected':''}>${esc(d.name)}</option>`).join('');
     return xlNote('Choose your workbook once. The app keeps it updated. Your original is saved as a backup and never changed.')+`<div class="card"><b>Connect your Excel</b>
     <div style="margin:8px 0"><label style="font-size:12px;font-weight:600;color:var(--mut)">District for this Excel workbook</label><select id="xl_dist" style="margin-top:3px">${dOpts}</select></div>
     <input type="file" id="xl_f" accept=".xlsm,.xlsx" style="display:none">
@@ -1733,7 +1737,7 @@ function impTop(){
   const m=S.imp;
   if(m.done)return impDone();
   if(m.report)return impReview();
-  const curDid=m.did||selId()||'D1',dOpts=(S.db.districts||[]).map(d=>`<option value="${d.district_id}" ${d.district_id===curDid?'selected':''}>${esc(d.name)} (${d.district_id})</option>`).join('');
+  const curDid=m.did||selId()||'D1',dOpts=(S.db.districts||[]).map(d=>`<option value="${d.district_id}" ${d.district_id===curDid?'selected':''}>${esc(d.name)}</option>`).join('');
   return `<div class="card" style="border:2px solid var(--pri)"><b>Set up from Excel (one time)</b>
   <p class="sub">Replaces customers and balances in the selected district with your workbook data. Your Excel is not changed. A backup copy of the app data is made first.</p>
   <div style="margin:8px 0"><label style="font-size:12px;font-weight:600;color:var(--mut)">Target district for this workbook:</label><select id="imp_dist" style="margin-top:3px">${dOpts}</select></div>
