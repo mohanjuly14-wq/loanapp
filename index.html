@@ -2208,7 +2208,7 @@ function dashboardView(){
   const selIdx=Math.max(0,ds.findIndex(d=>d.district_id===sel)),dcol=DCOL[selIdx%DCOL.length];
   const tile=(id,k,bg,col,title,sub,wide)=>`<button data-qa="${id}" class="${wide?'wide':''}" style="border-top-color:${dcol}"><span class="ar">&rsaquo;</span><span class="ib" style="background:${bg}">${ic(k,col,24)}</span><b>${title}</b><p class="sub dn" style="color:${dcol}">${sub}</p></button>`;
   const syncTxt=lastSync?new Date(lastSync).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'Not yet';
-  return`<header><div style="display:flex;align-items:center;gap:10px">${LOGO}<div style="flex:1;min-width:0"><h1 style="font-size:20px;color:#085041">Loan Collection <span style="font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;background:#E1F5EE;color:#085041;vertical-align:middle">v66</span></h1><p class="sub">${gr}, ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div><button class="rf" id="rfs" aria-label="Sync now">${ic('sync','#0F6E56',20)}</button></div>
+  return`<header><div style="display:flex;align-items:center;gap:10px">${LOGO}<div style="flex:1;min-width:0"><h1 style="font-size:20px;color:#085041">Loan Collection <span style="font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;background:#E1F5EE;color:#085041;vertical-align:middle">v67</span></h1><p class="sub">${gr}, ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div><button class="rf" id="rfs" aria-label="Sync now">${ic('sync','#0F6E56',20)}</button></div>
   ${ds.length?`<div class="dp">${cards}</div>`:''}</header>
   <main>
   ${ds.length?weeksCard(sel,scope[0]):''}
@@ -2226,7 +2226,7 @@ function dashboardView(){
    ${tile('report','report','#E1F5EE','#0F6E56','Report',esc(selName))}
    ${tile('maint','pin','#FAEEDA','#854F0B','Districts','Manage routes')}
   </div>`:''}
-  <div class="sy"><div><span class="sub" style="margin:0">Last sync · v66</span><div style="font-size:13px;font-weight:600">${esc(syncTxt)}</div></div>${(pend||fail)?`<button class="chip ${fail?'bad':'warn'}" data-go="queue" style="cursor:pointer">${pend?pend+' waiting to upload':''}${pend&&fail?' · ':''}${fail?fail+' rejected':''}</button>`:'<span class="chip ok">Up to date</span>'}</div></main>
+  <div class="sy"><div><span class="sub" style="margin:0">Last sync · v67</span><div style="font-size:13px;font-weight:600">${esc(syncTxt)}</div></div>${(pend||fail)?`<button class="chip ${fail?'bad':'warn'}" data-go="queue" style="cursor:pointer">${pend?pend+' waiting to upload':''}${pend&&fail?' · ':''}${fail?fail+' rejected':''}</button>`:'<span class="chip ok">Up to date</span>'}</div></main>
   <nav class="hbar"><button class="on">${ic('collect','#085041',20)}Home</button><button data-go="queue">${ic('sync','#3B6D11',20)}Queue${pend+fail?' ('+(pend+fail)+')':''}</button><button id="lo">${ic('out','currentColor',20)}Sign out</button></nav>`;
 }
 function pickDist(title,fn){
