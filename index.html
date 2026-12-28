@@ -1750,7 +1750,7 @@ function xlLoadWeekCard(){
 }
 function xlLoadWeekReview(){
   const m=S.xlLw,r=m.report,t=r.totals||{},acc=r.accounts||{},li=t=>`<div style="padding:4px 0">${t}</div>`;
-  const diffTxt=t.diff===0?'Rs 0 (Exact Match)':('Rs '+inr(t.diff)+' Difference');
+  const reconTxt=t.tallied?'Rs 0 (Exact Rupee Match)':('Rs '+inr(t.recon_diff)+' Difference');
   return `<div class="card"><b>Review: Load week from Excel</b><p class="sub">Nothing is written until you approve.</p>
   <div class="kv"><span>File</span><span>${esc(m.file||'')}</span></div>
   <div class="kv"><span>Week Date</span><b>${fmtDate(r.week_date)}</b></div>
@@ -1760,8 +1760,10 @@ function xlLoadWeekReview(){
   <div class="kv"><span>Writing Charges (5%)</span><span>Rs ${inr(t.charges_total)}</span></div>
   <div class="kv"><span>Route Expenses</span><span>Rs ${inr(t.expenses_total)} (${t.expenses_count} routes)</span></div>
   <div class="kv"><span>Calculated Closing</span><span>Rs ${inr(t.calculated_closing)}</span></div>
-  <div class="kv"><span>Accounts Sheet Closing</span><span>Rs ${inr(t.acc_closing)}</span></div>
-  <div class="kv"><span>Reconciliation Tally</span><b style="color:${t.tallied?'var(--ok)':'var(--bad)'}">${diffTxt}</b></div>
+  <div class="kv"><span>Accounts Closing (Total Row)</span><span>Rs ${inr(t.acc_closing)}</span></div>
+  <div class="kv"><span>Accounts Cash in Hand (Diff Row)</span><b>Rs ${inr(t.counted_cash)}</b></div>
+  <div class="kv"><span>Accounts Diff</span><b style="color:${t.diff===0?'var(--ok)':'var(--warn)'}">Rs ${inr(t.diff)}</b></div>
+  <div class="kv"><span>Reconciliation Tally</span><b style="color:${t.tallied?'var(--ok)':'var(--bad)'}">${reconTxt}</b></div>
   ${r.warnings&&r.warnings.length?`<div style="margin-top:10px;padding:8px;border-radius:8px;background:var(--warnbg);color:var(--warn)">${r.warnings.map(w=>li('&#9888; '+esc(w))).join('')}</div>`:''}
   <p class="sub" style="margin-top:10px">A copy will be archived to Google Drive 'Input/' folder before writing to the database.</p>
   <div class="row" style="gap:8px;margin-top:10px"><button id="lw_cancel" style="flex:1" ${m.busy?'disabled':''}>Cancel</button><button class="pri" id="lw_approve" style="flex:1" ${m.busy?'disabled':''}>${m.busy?'Loading…':'Approve & Load'}</button></div></div>`;
@@ -2206,7 +2208,7 @@ function dashboardView(){
   const selIdx=Math.max(0,ds.findIndex(d=>d.district_id===sel)),dcol=DCOL[selIdx%DCOL.length];
   const tile=(id,k,bg,col,title,sub,wide)=>`<button data-qa="${id}" class="${wide?'wide':''}" style="border-top-color:${dcol}"><span class="ar">&rsaquo;</span><span class="ib" style="background:${bg}">${ic(k,col,24)}</span><b>${title}</b><p class="sub dn" style="color:${dcol}">${sub}</p></button>`;
   const syncTxt=lastSync?new Date(lastSync).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):'Not yet';
-  return`<header><div style="display:flex;align-items:center;gap:10px">${LOGO}<div style="flex:1;min-width:0"><h1 style="font-size:20px;color:#085041">Loan Collection <span style="font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;background:#E1F5EE;color:#085041;vertical-align:middle">v65</span></h1><p class="sub">${gr}, ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div><button class="rf" id="rfs" aria-label="Sync now">${ic('sync','#0F6E56',20)}</button></div>
+  return`<header><div style="display:flex;align-items:center;gap:10px">${LOGO}<div style="flex:1;min-width:0"><h1 style="font-size:20px;color:#085041">Loan Collection <span style="font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;background:#E1F5EE;color:#085041;vertical-align:middle">v66</span></h1><p class="sub">${gr}, ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div><button class="rf" id="rfs" aria-label="Sync now">${ic('sync','#0F6E56',20)}</button></div>
   ${ds.length?`<div class="dp">${cards}</div>`:''}</header>
   <main>
   ${ds.length?weeksCard(sel,scope[0]):''}
@@ -2224,7 +2226,7 @@ function dashboardView(){
    ${tile('report','report','#E1F5EE','#0F6E56','Report',esc(selName))}
    ${tile('maint','pin','#FAEEDA','#854F0B','Districts','Manage routes')}
   </div>`:''}
-  <div class="sy"><div><span class="sub" style="margin:0">Last sync · v65</span><div style="font-size:13px;font-weight:600">${esc(syncTxt)}</div></div>${(pend||fail)?`<button class="chip ${fail?'bad':'warn'}" data-go="queue" style="cursor:pointer">${pend?pend+' waiting to upload':''}${pend&&fail?' · ':''}${fail?fail+' rejected':''}</button>`:'<span class="chip ok">Up to date</span>'}</div></main>
+  <div class="sy"><div><span class="sub" style="margin:0">Last sync · v66</span><div style="font-size:13px;font-weight:600">${esc(syncTxt)}</div></div>${(pend||fail)?`<button class="chip ${fail?'bad':'warn'}" data-go="queue" style="cursor:pointer">${pend?pend+' waiting to upload':''}${pend&&fail?' · ':''}${fail?fail+' rejected':''}</button>`:'<span class="chip ok">Up to date</span>'}</div></main>
   <nav class="hbar"><button class="on">${ic('collect','#085041',20)}Home</button><button data-go="queue">${ic('sync','#3B6D11',20)}Queue${pend+fail?' ('+(pend+fail)+')':''}</button><button id="lo">${ic('out','currentColor',20)}Sign out</button></nav>`;
 }
 function pickDist(title,fn){
