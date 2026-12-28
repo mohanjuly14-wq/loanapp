@@ -550,7 +550,7 @@ function render(){
    <button data-t="updated" class="${isUp?'on up':''}">${ic('clock','#854F0B',20)}Updated</button>
    <button data-t="queue" class="${isQ?'on up':''}">${ic('sync','#3B6D11',20)}Queue${pend+fail?' ('+(pend+fail)+')':''}</button>
   </nav></div>${S.toast?`<div class="toast">${esc(S.toast)}</div>`:''}`;
-  a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{if(S.weekSel){S.weekSel=null;rebuild()}S.tab=b.dataset.t;S.sub=null;const hb=$('#hb5');if(hb)hb.scrollLeft=0;render()});
+  a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;S.sub=null;const hb=$('#hb5');if(hb)hb.scrollLeft=0;render()});
   const gh=$('#gohome');if(gh)gh.onclick=goHome;
   const wp=$('#wkpick');if(wp)wp.onclick=weekPicker;
   if(S.tab==='collect')bindCollect(closed);
@@ -801,7 +801,7 @@ function dateStrip(sn,closed){
   const wk=sn.week_date;if(!wk)return'';
   const end=addDays(wk,6),dn=iso=>DAYN[new Date(iso+'T00:00:00Z').getUTCDay()]+' '+iso.slice(8,10)+'.'+iso.slice(5,7);
   const tot=sn.cashbook?sn.cashbook.totals.collection:0;
-  return`<div class="dst"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="dsi">${ic('cal','#fff',16)}</span><div style="line-height:1.2;min-width:0"><b>${dn(wk)} &rarr; ${dn(end)}.${end.slice(0,4)}</b><p>Week of ${wk.slice(8,10)}.${wk.slice(5,7)} · ${closed?'Closed':'Open'}</p></div></div><span class="dsa">&#8377;${inr(tot)}</span></div>`;
+  return`<div class="dst" id="wkpick" style="cursor:pointer" title="Switch collection week"><div style="display:flex;align-items:center;gap:8px;min-width:0"><span class="dsi">${ic('cal','#fff',16)}</span><div style="line-height:1.2;min-width:0"><b>${dn(wk)} &rarr; ${dn(end)}.${end.slice(0,4)}</b><p>Week of ${wk.slice(8,10)}.${wk.slice(5,7)} · ${closed?'Closed · view only':'Open'} <span style="font-size:10px;opacity:.9">&#9662;</span></p></div></div><span class="dsa">&#8377;${inr(tot)}</span></div>`;
 }
 /* ---- Last updated: this week's collections, loans given and expenses of the selected district, newest first ---- */
 function updatedList(){
@@ -923,18 +923,22 @@ function weekPicker(){
   document.body.appendChild(m);
   m.onclick=e=>{if(e.target===m)m.remove()};
   $('#wp_x').onclick=()=>m.remove();
-  m.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{S.weekSel=b.dataset.wk;m.remove();rebuild();render()});
+  m.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{
+    S.weekSel=b.dataset.wk;
+    if(S.dist){S.dwk=S.dwk||{};const dd=(S.dash||[]).find(x=>x.district_id===S.dist);if(dd)S.dwk[S.dist]={wk:S.weekSel,cur:dd.week_date}}
+    m.remove();rebuild();render();
+  });
   const nw=$('#wp_new');if(nw)nw.onclick=()=>{m.remove();S.tab='more';S.sub='start';render();window.scrollTo(0,0)};
 }
 function bindCollect(closed){
-  $('#rt').onchange=e=>{if(S.weekSel){S.weekSel=null;rebuild()}S.route=e.target.value;render();scrollDots()};
+  $('#rt').onchange=e=>{S.route=e.target.value;render();scrollDots()};
   $('#q').oninput=e=>{S.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p);scrollDots()};
   const qx=$('#qx');if(qx)qx.onclick=()=>{S.q='';render();$('#q').focus();scrollDots()}; /* clear the search in one tap */
   /* the route/search/filter card sticks just under the page header, so only the customer list scrolls */
   const setHH=()=>{const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')};
   setHH();if(!window._hhr){window._hhr=1;window.addEventListener('resize',setHH)}
-  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{if(S.weekSel){S.weekSel=null;rebuild()}S.filter=b.dataset.f;S.subFilter='all';render();scrollDots()});
-  document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{if(S.weekSel){S.weekSel=null;rebuild()}S.subFilter=b.dataset.sf;render();scrollDots()});
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;S.subFilter='all';render();scrollDots()});
+  document.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{S.subFilter=b.dataset.sf;render();scrollDots()});
   document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=e=>{e.stopPropagation();editModal(b.dataset.edit,true)});
   $('#newloan').onclick=()=>{if(S.route==='all')S.nlPick=true;newLoanModal()};
   const sb=$('#sortbtn');if(sb)sb.onclick=sortMenu;
@@ -1421,7 +1425,11 @@ function bindMore(){
   const sb=$('#subback');if(sb)sb.onclick=()=>{history.back()};
   if(S.sub==='excel'){bindExcel();return}
   if(S.sub==='order'){bindOrder();return}
-  $('#wk').onchange=e=>{S.weekSel=e.target.value;rebuild();S.tab='cash';render()};
+  $('#wk').onchange=e=>{
+    S.weekSel=e.target.value;
+    if(S.dist){S.dwk=S.dwk||{};const dd=(S.dash||[]).find(x=>x.district_id===S.dist);if(dd)S.dwk[S.dist]={wk:S.weekSel,cur:dd.week_date}}
+    rebuild();S.tab='cash';render();
+  };
   const b=$('#nws');if(b)b.onclick=async()=>{S.weekSel=null;
     if(await tryOp({type:'weekStart',week_date:$('#nw').value.trim(),first_route_opening:Number($('#nf').value)||0},'Week started')){S.tab='collect';render()}};
   $('#lo').onclick=()=>{if(S.queue.some(o=>!o.failed)&&!confirm('Entries are still waiting to sync. They stay on this phone. Sign out anyway?'))return;logout()};
@@ -1721,8 +1729,7 @@ function excelPage(){
   const sn=S.snap;
   const xicon=`<span style="width:42px;height:42px;border-radius:13px;background:#EAF3DE;display:flex;align-items:center;justify-content:center;flex:none"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg></span>`;
   const head=`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${xicon}<div><h1>Excel controls</h1><p class="sub">${esc(sn.district||'')} · ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div></div></div></header>`;
-  const mainContent = S.imp.report||S.imp.done ? '' : (S.xlLoad.report ? xlLoadWeekReview() : (S.xlLoad.done ? xlLoadWeekDone() : (xlLoadWeekCard() + xlLoadWeekHistoryCard() + excelBody())));
-  return head+`<main>${S.user.role==='admin'&&navigator.onLine?impTop():''}${mainContent}</main><nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="xhome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
+  return head+`<main>${S.user.role==='admin'&&navigator.onLine?impTop():''}${S.imp.report||S.imp.done?'':excelBody()}</main><nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="xhome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
 }
 function excelBody(){
   if(S.user.role!=='admin')return xlNote('Only admin can use the Excel controls.');
@@ -1778,102 +1785,6 @@ function excelBody(){
   <div class="card"><b>Prep list</b><p class="sub">Delete the rows marked x, carry the balance into Payable, clear the six weeks and reset Accounts. Use after the last week. It does not change F4, the highlight or Z4.</p>
   <button id="xl_prep" style="width:100%" ${x.busy?'disabled':''}>Run Prep list</button></div>`;
 }
-/* ---- Weekly Load from Excel: card, review, done, history ---- */
-S.xlLoad = S.xlLoad || { file: null, b64: '', report: null, busy: false, msg: '', done: null };
-
-function xlLoadWeekCard(){
-  const L = S.xlLoad;
-  const curDid = L.did || selId() || 'D1';
-  const dOpts = (S.db.districts || []).map(d => `<option value="${d.district_id}" ${d.district_id === curDid ? 'selected' : ''}>${esc(d.name)}</option>`).join('');
-  return `<div class="card" style="border:2px solid var(--pri)"><b>Load week from Excel</b>
-  <p class="sub">Upload a weekly workbook (.xlsx or .xlsm). Reads collections, Adapu (new loans), and route expenses, checks that they tally with the Accounts sheet, archives the input file to your Drive 'Input/' folder, and loads the week into the app.</p>
-  <div style="margin:8px 0"><label style="font-size:12px;font-weight:600;color:var(--mut)">Target district for this workbook:</label><select id="xl_load_dist" style="margin-top:3px">${dOpts}</select></div>
-  <input type="file" id="xl_load_f" accept=".xlsm,.xlsx" style="display:none">
-  <button class="pri" id="xl_load_btn" style="width:100%;margin-top:8px" ${L.busy ? 'disabled' : ''}>${L.busy ? 'Reading weekly workbook…' : 'Choose weekly Excel (.xlsx / .xlsm)'}</button>
-  ${L.msg ? `<p class="sub" style="color:var(--bad);margin-top:8px">${esc(L.msg)}</p>` : ''}</div>`;
-}
-
-function xlLoadWeekReview(){
-  const L = S.xlLoad, r = L.report, tot = (r && r.totals) || {}, li = t => `<div style="padding:4px 0">${t}</div>`;
-  const warn = (r.warnings || []).map(w => li('&#9888; ' + esc(w))).join('');
-  return `<div class="card"><b>Review: Load week from Excel</b>
-  <p class="sub">Reconciled with the Accounts sheet. Nothing is saved until you approve.</p>
-  <div class="kv"><span>File</span><span>${esc(L.file || '')}</span></div>
-  <div class="kv"><span>Week date</span><b>${fmtDate(r.week_date)}</b></div>
-
-  <div style="margin:10px 0;padding:10px;border-radius:10px;background:var(--bg)">
-    <div style="font-weight:600;font-size:13px;margin-bottom:6px">Accounts Sheet Reconciliation</div>
-    <div class="kv"><span>Starting Balance (Mun-Irrupu)</span><span>Rs ${inr(tot.opening_cash)}</span></div>
-    <div class="kv"><span>Collections (${tot.collections_count} payments)</span><b>Rs ${inr(tot.collections_total)}</b></div>
-    <div class="kv"><span>New Loans Adapu (${tot.adapu_count} loans)</span><span>Rs ${inr(tot.adapu_total)}</span></div>
-    <div class="kv"><span>Writing Charges (M.Varavu 5%)</span><span>Rs ${inr(tot.charges_total)}</span></div>
-    ${tot.waived_total ? `<div class="kv"><span>Charges Waived (M.V.Patru)</span><span>Rs ${inr(tot.waived_total)}</span></div>` : ''}
-    <div class="kv"><span>Route Expenses (${tot.expenses_count} routes)</span><span>Rs ${inr(tot.expenses_total)}</span></div>
-    <div class="kv" style="border-top:1px dashed var(--bd);padding-top:6px;margin-top:4px">
-      <span><b>Closing Cash in Hand</b></span>
-      <b>Rs ${inr(tot.acc_closing)}</b>
-    </div>
-    <div class="kv" style="margin-top:4px">
-      <span>Tally Status</span>
-      <span class="chip ${tot.tallied ? 'ok' : 'bad'}">${tot.tallied ? 'Tallied to the rupee' : 'Diff: Rs ' + inr(tot.diff)}</span>
-    </div>
-  </div>
-
-  <div style="margin:10px 0">
-    <div style="font-weight:600;font-size:13px;margin-bottom:6px">Route Breakdown (${r.routes.length} routes)</div>
-    ${r.routes.map(rt => `<div class="kv" style="font-size:12px"><span>${esc(rt.name)}</span><span>${rt.collections_count} pays (Rs ${inr(rt.collections_sum)})${rt.adapu_count ? ' · ' + rt.adapu_count + ' adapu (Rs ' + inr(rt.adapu_sum) + ')' : ''}</span></div>`).join('')}
-  </div>
-
-  ${warn ? `<div style="margin-top:10px;padding:8px;border-radius:8px;background:var(--warnbg);color:var(--warn)">${warn}</div>` : ''}
-  ${L.msg ? `<p class="sub" style="color:var(--bad);margin-top:8px">${esc(L.msg)}</p>` : ''}
-  <p class="sub" style="margin-top:10px">A copy will be automatically saved to your Google Drive <b>Input/</b> folder.</p>
-  <div class="row" style="gap:8px;margin-top:10px">
-    <button id="xl_load_cancel" style="flex:1" ${L.busy ? 'disabled' : ''}>Cancel</button>
-    <button class="pri" id="xl_load_apply" style="flex:1" ${L.busy ? 'disabled' : ''}>${L.busy ? 'Loading week…' : 'Approve & Load'}</button>
-  </div></div>`;
-}
-
-function xlLoadWeekDone(){
-  const d = S.xlLoad.done, rep = (d && d.report) || {}, tot = (rep && rep.totals) || {};
-  return `<div class="card"><b>Week ${fmtDate(rep.week_date).slice(0, 5)} loaded successfully</b>
-  <p class="sub">Entries have been loaded into the app and the file has been archived in Google Drive.</p>
-  <div class="kv"><span>Week</span><span class="chip ok">${fmtDate(rep.week_date)}</span></div>
-  <div class="kv"><span>Collections loaded</span><span class="chip ok">${tot.collections_count || 0} payments (Rs ${inr(tot.collections_total || 0)})</span></div>
-  <div class="kv"><span>New loans (Adapu)</span><span>${tot.adapu_count || 0} loans (Rs ${inr(tot.adapu_total || 0)})</span></div>
-  <div class="kv"><span>Expenses loaded</span><span>${tot.expenses_count || 0} routes (Rs ${inr(tot.expenses_total || 0)})</span></div>
-  <div class="kv"><span>Closing cash in hand</span><b>Rs ${inr(tot.acc_closing || 0)}</b></div>
-  ${d.drive && d.drive.file_url ? `<p class="sub" style="margin-top:10px"><b>Drive Backup:</b> <a href="${esc(d.drive.file_url)}" target="_blank" rel="noopener" style="color:var(--pri)">${esc(d.drive.file_name)}</a></p>` : ''}
-  <div class="row" style="gap:8px;margin-top:12px"><button id="xl_load_done_btn" class="pri" style="flex:1">Back to Excel controls</button></div></div>`;
-}
-
-function xlLoadWeekHistoryCard(){
-  const hist = S.xlHistory || [];
-  return `<details class="card" style="margin-top:12px;cursor:pointer" ${hist.length ? '' : 'open'}>
-  <summary style="font-weight:600;font-size:14px;outline:none">Load History (${hist.length})</summary>
-  <div style="margin-top:10px">
-  ${!hist.length ? '<p class="sub">No Excel load runs recorded yet.</p>' :
-  hist.map(h => `
-    <div style="padding:10px 0;border-bottom:1px solid var(--bd)">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <span class="chip ok" style="font-weight:600">${fmtDate(h.week_date).slice(0, 5)}</span>
-        <span style="font-size:12px;color:var(--mut)">${esc(h.loaded_at || '')}</span>
-      </div>
-      <div style="margin-top:5px;font-size:13px">
-        ${h.drive_url ? `<a href="${esc(h.drive_url)}" target="_blank" rel="noopener" style="color:var(--pri);text-decoration:none;font-weight:500">&#128196; ${esc(h.file_name)}</a>` : `<span>&#128196; ${esc(h.file_name)}</span>`}
-      </div>
-      <div class="kv" style="font-size:12px;margin-top:4px">
-        <span>Collections: <b>Rs ${inr(h.collections_total || 0)}</b> (${h.collections_count || 0} pays)</span>
-        <span>Adapu: <b>Rs ${inr(h.adapu_total || 0)}</b></span>
-      </div>
-      <div class="kv" style="font-size:12px;margin-top:2px">
-        <span>Exp: Rs ${inr(h.expenses_total || 0)} · Closing: <b>Rs ${inr(h.closing_cash || 0)}</b></span>
-        <span style="color:var(--mut)">By ${esc(h.loaded_by || '')}</span>
-      </div>
-    </div>
-  `).join('')}
-  </div></details>`;
-}
-
 /* ---- One-time set-up from Excel: card, review, done (uses the same cards, buttons and warning box as the other Excel screens) ---- */
 S.imp=S.imp||{file:null,b64:'',report:null,opening:'',picks:{},busy:false,msg:'',done:null};
 function impTop(){
@@ -2015,47 +1926,6 @@ function xlReview(req){xlRun('review',async()=>{const j=await api('excelPreview'
 function bindExcel(){
   const xh=$('#xhome');if(xh)xh.onclick=goHome;
   bindImport();
-
-  // Weekly load from Excel bindings
-  const xll_d = $('#xl_load_dist'); if(xll_d) xll_d.onchange = e => { S.xlLoad.did = e.target.value; };
-  const xll_btn = $('#xl_load_btn');
-  if(xll_btn){
-    const xll_f = $('#xl_load_f');
-    xll_btn.onclick = () => xll_f.click();
-    xll_f.onchange = async () => {
-      const file = xll_f.files[0]; if(!file) return;
-      const L = S.xlLoad;
-      L.busy = true; L.msg = ''; render();
-      try {
-        const b64 = await fileToB64(file);
-        const j = await api('excelLoadWeekPreview', { name: file.name, b64: b64, district_id: L.did || selId() || 'D1' });
-        L.file = file.name; L.b64 = b64; L.report = j.report;
-      } catch(e) { L.msg = e.message; }
-      L.busy = false; render();
-    };
-  }
-  const xll_can = $('#xl_load_cancel'); if(xll_can) xll_can.onclick = () => { S.xlLoad.report = null; S.xlLoad.b64 = ''; S.xlLoad.msg = ''; render(); };
-  const xll_app = $('#xl_load_apply'); if(xll_app) xll_app.onclick = async () => {
-    const L = S.xlLoad;
-    L.busy = true; L.msg = ''; render();
-    try {
-      const j = await api('excelLoadWeekApply', { name: L.file, b64: L.b64, district_id: L.did || selId() || 'D1' });
-      L.done = j; L.report = null; L.b64 = '';
-      if(j.history && j.history.history) S.xlHistory = j.history.history;
-      toast('Week loaded from Excel');
-      rebuild();
-    } catch(e) { L.msg = e.message; }
-    L.busy = false; render();
-  };
-  const xll_done = $('#xl_load_done_btn'); if(xll_done) xll_done.onclick = () => { S.xlLoad.done = null; S.xlLoad.report = null; render(); };
-
-  // Fetch load history if not loaded yet
-  if(S.xlHistory === undefined && navigator.onLine){
-    api('excelLoadWeekHistory', { district_id: S.dist || selId() || 'D1' })
-      .then(j => { S.xlHistory = (j && j.history) || []; if(S.tab==='more' && S.sub==='excel') render(); })
-      .catch(() => { S.xlHistory = []; });
-  }
-
   const xld=$('#xl_dist');if(xld)xld.onchange=e=>{switchDist(e.target.value,true);S.dist=e.target.value;rebuild();render()};
   const c=$('#xl_c');if(c){const f=$('#xl_f');c.onclick=()=>f.click();f.onchange=()=>{const file=f.files[0];if(!file)return;
     xlRun('connect',async()=>{const b64=await fileToB64(file);const j=await api('excelConnect',{name:file.name,b64:b64,week:S.snap.week_date,district_id:S.dist||selId()||'D1'});S.xl.report=j.report;S.xl.status=j.status;if(!j.ok)S.xl.msg=j.error||'The workbook did not pass the checks';else{S.xl.report=null;toast('Excel connected')}})}}
@@ -2117,7 +1987,12 @@ function viewWeek(id){
 }
 const DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function enterDist(id,tab){switchDist(id,true);const pw=pickedWeek(id);if(pw&&pw!==S.weekSel){S.weekSel=pw;rebuild()}S.home=false;S.hs=null;S.tab=tab||'collect';S.sub=null;render();window.scrollTo(0,0)}
-function goHome(){S.home=true;S.hs=null;S.hist=null;S.sub=null;S.reord=null;render();window.scrollTo(0,0)}
+function goHome(){
+  if(S.dist&&S.weekSel){
+    S.dwk=S.dwk||{};const dd=(S.dash||[]).find(x=>x.district_id===S.dist);if(dd)S.dwk[S.dist]={wk:S.weekSel,cur:dd.week_date};
+  }
+  S.home=true;S.hs=null;S.hist=null;S.sub=null;S.reord=null;render();window.scrollTo(0,0);
+}
 /* the district shown on the dashboard: always one (the first by default). Districts are never combined. */
 function selId(){
   const ds=S.dash||[];
@@ -2290,7 +2165,12 @@ function bindDashboard(){
   document.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{const k=b.dataset.tr,sh=S.trShow=S.trShow||{c:true,a:true,e:true};
     const on=Object.keys(sh).filter(x=>sh[x]);if(sh[k]&&on.length===1){toast('Keep at least one line on');return}
     sh[k]=!sh[k];render()});
-  document.querySelectorAll('[data-dw]').forEach(b=>b.onclick=()=>{const id=selId(),dd=(S.dash||[]).find(x=>x.district_id===id);if(!dd)return;S.dwk=S.dwk||{};S.dwk[id]={wk:b.dataset.dw,cur:dd.week_date};render()});
+  document.querySelectorAll('[data-dw]').forEach(b=>b.onclick=()=>{
+    const id=selId(),dd=(S.dash||[]).find(x=>x.district_id===id);if(!dd)return;
+    S.dwk=S.dwk||{};S.dwk[id]={wk:b.dataset.dw,cur:dd.week_date};
+    S.weekSel=b.dataset.dw;
+    render();
+  });
   document.querySelectorAll('[data-wk]').forEach(r=>r.onclick=()=>{S.trWk=r.dataset.wk;const row=trendData(selId()).find(x=>x.dt===S.trWk),tp=$('#trtip');if(tp)tp.innerHTML=weekTip(row)});
   const eb=$('#wk_edit_btn');if(eb)eb.onclick=()=>{S.wkEdit=!S.wkEdit;render()};
   document.querySelectorAll('[data-delwk]').forEach(b=>b.onclick=async()=>{
