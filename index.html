@@ -1729,7 +1729,60 @@ function excelPage(){
   const sn=S.snap;
   const xicon=`<span style="width:42px;height:42px;border-radius:13px;background:#EAF3DE;display:flex;align-items:center;justify-content:center;flex:none"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg></span>`;
   const head=`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${xicon}<div><h1>Excel controls</h1><p class="sub">${esc(sn.district||'')} · ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div></div></div></header>`;
-  return head+`<main>${S.user.role==='admin'&&navigator.onLine?impTop():''}${S.imp.report||S.imp.done?'':excelBody()}</main><nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="xhome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
+  return head+`<main>${S.user.role==='admin'&&navigator.onLine?xlLwTop():''}${S.xlLw&&S.xlLw.report||S.xlLw&&S.xlLw.done?'':(S.user.role==='admin'&&navigator.onLine?impTop():'')}${S.imp.report||S.imp.done||(S.xlLw&&S.xlLw.report)||(S.xlLw&&S.xlLw.done)?'':excelBody()}</main><nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="xhome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
+}
+S.xlLw=S.xlLw||{file:null,b64:'',report:null,busy:false,msg:'',done:null,history:[]};
+function xlLwTop(){
+  const m=S.xlLw;
+  if(m.done)return xlLoadWeekDone();
+  if(m.report)return xlLoadWeekReview();
+  return xlLoadWeekCard()+xlLoadWeekHistoryCard();
+}
+function xlLoadWeekCard(){
+  const m=S.xlLw,curDid=S.dist||selId()||'D1';
+  const dOpts=(S.db.districts||[]).map(d=>`<option value="${d.district_id}" ${d.district_id===curDid?'selected':''}>${esc(d.name)}</option>`).join('');
+  return `<div class="card" style="border:2px solid var(--ok)"><b>Load week from Excel</b>
+  <p class="sub">Upload your weekly workbook (e.g. 12.4-1.xlsx). Extracts collections, new loans (Adapu/charges), and route expenses, saves a backup copy to Google Drive 'Input/' folder, and tallies with the Accounts sheet before loading.</p>
+  <div style="margin:8px 0"><label style="font-size:12px;font-weight:600;color:var(--mut)">District:</label><select id="lw_dist" style="margin-top:3px">${dOpts}</select></div>
+  <input type="file" id="lw_f" accept=".xlsm,.xlsx" style="display:none">
+  <button class="pri" id="lw_c" style="width:100%;margin-top:8px" ${m.busy?'disabled':''}>${m.busy?'Reading workbook…':'Choose weekly workbook (.xlsx / .xlsm)'}</button>
+  ${m.msg?`<p class="sub" style="color:var(--bad);margin-top:8px">${esc(m.msg)}</p>`:''}</div>`;
+}
+function xlLoadWeekReview(){
+  const m=S.xlLw,r=m.report,t=r.totals||{},acc=r.accounts||{},li=t=>`<div style="padding:4px 0">${t}</div>`;
+  const diffTxt=t.diff===0?'Rs 0 (Exact Match)':('Rs '+inr(t.diff)+' Difference');
+  return `<div class="card"><b>Review: Load week from Excel</b><p class="sub">Nothing is written until you approve.</p>
+  <div class="kv"><span>File</span><span>${esc(m.file||'')}</span></div>
+  <div class="kv"><span>Week Date</span><b>${fmtDate(r.week_date)}</b></div>
+  <div class="kv"><span>Opening Cash</span><span>Rs ${inr(t.opening_cash)}</span></div>
+  <div class="kv"><span>Collections</span><b>Rs ${inr(t.collections_total)} (${t.collections_count} payments)</b></div>
+  <div class="kv"><span>New Loans (Adapu)</span><span>Rs ${inr(t.adapu_total)} (${t.adapu_count} loans)</span></div>
+  <div class="kv"><span>Writing Charges (5%)</span><span>Rs ${inr(t.charges_total)}</span></div>
+  <div class="kv"><span>Route Expenses</span><span>Rs ${inr(t.expenses_total)} (${t.expenses_count} routes)</span></div>
+  <div class="kv"><span>Calculated Closing</span><span>Rs ${inr(t.calculated_closing)}</span></div>
+  <div class="kv"><span>Accounts Sheet Closing</span><span>Rs ${inr(t.acc_closing)}</span></div>
+  <div class="kv"><span>Reconciliation Tally</span><b style="color:${t.tallied?'var(--ok)':'var(--bad)'}">${diffTxt}</b></div>
+  ${r.warnings&&r.warnings.length?`<div style="margin-top:10px;padding:8px;border-radius:8px;background:var(--warnbg);color:var(--warn)">${r.warnings.map(w=>li('&#9888; '+esc(w))).join('')}</div>`:''}
+  <p class="sub" style="margin-top:10px">A copy will be archived to Google Drive 'Input/' folder before writing to the database.</p>
+  <div class="row" style="gap:8px;margin-top:10px"><button id="lw_cancel" style="flex:1" ${m.busy?'disabled':''}>Cancel</button><button class="pri" id="lw_approve" style="flex:1" ${m.busy?'disabled':''}>${m.busy?'Loading…':'Approve & Load'}</button></div></div>`;
+}
+function xlLoadWeekDone(){
+  const m=S.xlLw,d=m.done,r=d.report||{},t=r.totals||{};
+  return `<div class="card"><b>Week Loaded Successfully</b><p class="sub">Week ${fmtDate(r.week_date)} is now loaded and live in the app.</p>
+  <div class="kv"><span>Week Date</span><b>${fmtDate(r.week_date)}</b></div>
+  <div class="kv"><span>Collections Loaded</span><span>Rs ${inr(t.collections_total)} (${t.collections_count} payments)</span></div>
+  <div class="kv"><span>Adapu Loaded</span><span>Rs ${inr(t.adapu_total)} (${t.adapu_count} loans)</span></div>
+  <div class="kv"><span>Expenses Loaded</span><span>Rs ${inr(t.expenses_total)}</span></div>
+  <div class="kv"><span>Archived Drive File</span><span><a href="${esc(d.drive.file_url)}" target="_blank" rel="noopener" style="color:var(--pri)">${esc(d.drive.file_name)}</a></span></div>
+  <div class="row" style="gap:8px;margin-top:12px"><button id="lw_done_back" class="pri" style="flex:1">Back to Excel Controls</button></div></div>`;
+}
+function xlLoadWeekHistoryCard(){
+  const hist=S.xlLw.history||[];
+  if(!hist.length)return '';
+  return `<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Past Loaded Workbooks (${hist.length})</summary>
+  <div style="margin-top:8px">${hist.map(h=>`<div style="padding:8px 0;border-top:1px solid var(--bd)"><div class="row"><b>${fmtDate(h.week_date)}</b><span class="sub">${esc(h.loaded_at?h.loaded_at.slice(0,16):'')}</span></div>
+  <div class="sub">Collections: Rs ${inr(h.collections_total)} (${h.collections_count}) · Adapu: Rs ${inr(h.adapu_total)} · Exp: Rs ${inr(h.expenses_total)}</div>
+  <div style="margin-top:4px"><a href="${esc(h.drive_url)}" target="_blank" rel="noopener" style="color:var(--pri);font-size:12px">${esc(h.file_name)}</a></div></div>`).join('')}</div></details>`;
 }
 function excelBody(){
   if(S.user.role!=='admin')return xlNote('Only admin can use the Excel controls.');
@@ -1923,9 +1976,38 @@ async function xlRun(label,fn){
 function fileToB64(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const u=new Uint8Array(r.result);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));res(btoa(s))};r.onerror=()=>rej(new Error('Could not read the file'));r.readAsArrayBuffer(f)})}
 /* ask the server what an action would do (nothing is written), then show the review */
 function xlReview(req){xlRun('review',async()=>{const j=await api('excelPreview',req);S.xl.review={req:req,report:j.report}})}
+function bindLoadWeek(){
+  const m=S.xlLw;
+  const ldist=$('#lw_dist');if(ldist)ldist.onchange=e=>{switchDist(e.target.value,true);S.dist=e.target.value;rebuild();render()};
+  const c=$('#lw_c');if(c){const f=$('#lw_f');c.onclick=()=>f.click();
+    f.onchange=async()=>{const file=f.files[0];if(!file)return;
+      m.file=file.name;m.busy=true;m.msg='';m.report=null;m.done=null;render();
+      try{
+        m.b64=await fileToB64(file);
+        const j=await api('excelLoadWeekPreview',{name:file.name,b64:m.b64,district_id:S.dist||selId()||'D1'});
+        if(!j.ok)m.msg=j.error||'Failed to parse workbook';
+        else m.report=j.report;
+      }catch(e){m.msg=e.message||'Could not read workbook';}
+      m.busy=false;render();
+    };
+  }
+  const can=$('#lw_cancel');if(can)can.onclick=()=>{m.report=null;m.done=null;m.file=null;m.b64='';render()};
+  const app=$('#lw_approve');if(app)app.onclick=async()=>{
+    m.busy=true;m.msg='';render();
+    try{
+      const j=await api('excelLoadWeekApply',{name:m.file,b64:m.b64,district_id:S.dist||selId()||'D1'});
+      if(!j.ok)throw new Error(j.error||'Load failed');
+      m.done=j;m.report=null;m.history=j.history||[];
+      toast('Week '+fmtDate(j.report.week_date)+' loaded from Excel');
+    }catch(e){m.msg=e.message||'Could not load week';}
+    m.busy=false;render();
+  };
+  const dbk=$('#lw_done_back');if(dbk)dbk.onclick=()=>{m.done=null;m.report=null;m.file=null;m.b64='';render()};
+}
 function bindExcel(){
   const xh=$('#xhome');if(xh)xh.onclick=goHome;
   bindImport();
+  bindLoadWeek();
   const xld=$('#xl_dist');if(xld)xld.onchange=e=>{switchDist(e.target.value,true);S.dist=e.target.value;rebuild();render()};
   const c=$('#xl_c');if(c){const f=$('#xl_f');c.onclick=()=>f.click();f.onchange=()=>{const file=f.files[0];if(!file)return;
     xlRun('connect',async()=>{const b64=await fileToB64(file);const j=await api('excelConnect',{name:file.name,b64:b64,week:S.snap.week_date,district_id:S.dist||selId()||'D1'});S.xl.report=j.report;S.xl.status=j.status;if(!j.ok)S.xl.msg=j.error||'The workbook did not pass the checks';else{S.xl.report=null;toast('Excel connected')}})}}
