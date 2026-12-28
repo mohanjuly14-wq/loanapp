@@ -613,8 +613,8 @@ function collectView(closed){
   if(!S.route||(S.route!=='all'&&!sn.routes.some(r=>r.route_id===S.route)))S.route=sn.routes[0].route_id;
   const allR=S.route==='all',rIdx={},rName={};sn.routes.forEach((r,i)=>{rIdx[r.route_id]=i;rName[r.route_id]=r.name});
   const inRoute=allR?sn.loans.slice():sn.loans.filter(l=>l.route_id===S.route);
-  /* New loan = loans given in the app during the week being viewed (rows loaded from Excel are not counted, same as the Updated screen) */
-  const newDis=((S.db&&S.db.dis)||[]).filter(x=>x.week_date===sn.week_date&&!isAcc_(x)&&String(x.entry_id).indexOf('IMP-')!==0);
+  /* New loan = loans given during the week being viewed, entered in the app or loaded from Excel (loans already accounted are not counted) */
+  const newDis=((S.db&&S.db.dis)||[]).filter(x=>x.week_date===sn.week_date&&!isAcc_(x));
   const newMap={},newAdapuMap={},newModeMap={};
   newDis.forEach(x=>{
     newMap[x.loan_id]=x.adapu_mode==='upi'?'upi':'cash';
@@ -622,9 +622,9 @@ function collectView(closed){
     newModeMap[x.loan_id]=x.adapu_mode==='upi'?'UPI':'cash';
   });
   const isNew=l=>newMap[l.loan_id]!==undefined;
-  const isPaid=l=>!l.inactive&&l.paid_week>0;
-  const paidC=l=>!l.inactive&&l.entries.some(e=>e.mode!=='upi');
-  const paidU=l=>!l.inactive&&l.entries.some(e=>e.mode==='upi');
+  const isPaid=l=>l.paid_week>0;
+  const paidC=l=>l.entries.some(e=>e.mode!=='upi');
+  const paidU=l=>l.entries.some(e=>e.mode==='upi');
   const isNotPaid=l=>!l.inactive&&!isNew(l)&&l.status==='open'&&(!l.entries||!l.entries.length);
   const missed2=l=>isNotPaid(l)&&l.elapsed>=2;
   const missed4=l=>isNotPaid(l)&&l.elapsed>=4;
@@ -2070,7 +2070,7 @@ function viewWeek(id){
   return (pw&&dates.has(pw))?pw:(d.week_date&&dates.has(d.week_date)?d.week_date:[...dates].sort().pop()||'');
 }
 const DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-function enterDist(id,tab){switchDist(id,true);const pw=pickedWeek(id);if(pw&&pw!==S.weekSel){S.weekSel=pw;rebuild()}S.home=false;S.hs=null;S.tab=tab||'collect';S.sub=null;render();window.scrollTo(0,0)}
+function enterDist(id,tab){switchDist(id,true);const pw=pickedWeek(id);if(pw&&(pw!==S.weekSel||!S.snap||S.snap.week_date!==pw)){S.weekSel=pw;rebuild()}S.home=false;S.hs=null;S.tab=tab||'collect';S.sub=null;render();window.scrollTo(0,0)}
 function goHome(){
   if(S.dist&&S.weekSel){
     S.dwk=S.dwk||{};const dd=(S.dash||[]).find(x=>x.district_id===S.dist);if(dd)S.dwk[S.dist]={wk:S.weekSel,cur:dd.week_date};
