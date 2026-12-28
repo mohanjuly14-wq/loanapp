@@ -162,7 +162,9 @@ function snapshot_(db, week, user, did) {
   // A week before the district's latest one is shown "as of" that week: balances count only payments up to it,
   // and only loans that had started by then are listed. The latest week behaves exactly as before.
   const past = !!(week && lastWeek && week < lastWeek);
-  const paidAll = {}, paidWeek = {}, weekEntries = {}, reversed = {};
+  const paidAll = {}, paidWeek = {}, weekEntries = {}, reversed = {}, givenWeek = {};
+  // A loan given this week is always listed, even if it is closed now, so the Collect totals match the cash book.
+  db.dis.forEach(function (x) { if (x.week_date === week && !isAcc_(x)) givenWeek[x.loan_id] = 1; });
   db.payments.forEach(function (p) { if (p.reverses_entry_id) reversed[p.reverses_entry_id] = 1; });
   db.payments.forEach(function (p) {
     if (!past || p.week_date <= week) paidAll[p.loan_id] = (paidAll[p.loan_id] || 0) + p.amount;
@@ -179,9 +181,9 @@ function snapshot_(db, week, user, did) {
   db.loans.forEach(function (l, i) { tabPos[l.loan_id] = i; });
   const loans = db.loans.filter(function (l) {
     if (!routeOn[l.route_id]) return false;
-    if (!past) return l.status === 'open' || (paidWeek[l.loan_id] || 0) > 0;
+    if (!past) return l.status === 'open' || (paidWeek[l.loan_id] || 0) > 0 || !!givenWeek[l.loan_id];
     if (l.start_date && l.start_date > week) return false;                 // not given yet in that week
-    return l.status === 'open' || round2_(l.payable - (paidAll[l.loan_id] || 0)) > 0.009;   // closed later, but still owing then
+    return l.status === 'open' || !!givenWeek[l.loan_id] || round2_(l.payable - (paidAll[l.loan_id] || 0)) > 0.009;   // closed later, but still owing then
   }).sort(function (a, b) {
     const sa = Number(a.sort) > 0 ? Number(a.sort) : Infinity, sb = Number(b.sort) > 0 ? Number(b.sort) : Infinity;
     return sa === sb ? tabPos[a.loan_id] - tabPos[b.loan_id] : (sa < sb ? -1 : 1);

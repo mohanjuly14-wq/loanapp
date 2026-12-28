@@ -327,7 +327,7 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=51"></script>
+<script src="shared.js?v=52"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -1757,6 +1757,9 @@ function xlLoadWeekReview(){
   <div class="kv"><span>Opening Cash</span><span>Rs ${inr(t.opening_cash)}</span></div>
   <div class="kv"><span>Collections</span><b>Rs ${inr(t.collections_total)} (${t.collections_count} payments)</b></div>
   <div class="kv"><span>New Loans (Adapu)</span><span>Rs ${inr(t.adapu_total)} (${t.adapu_count} loans)</span></div>
+  ${t.new_loans_count?`<div class="kv"><span>New loan records created</span><span>${t.new_loans_count}</span></div>`:''}
+  ${t.repairs_count?`<div class="kv"><span>Loaded wrongly before: moved to a new loan</span><b>${t.repairs_count}</b></div>`:''}
+  ${t.kept_open_count?`<div class="kv"><span>Marked x but still owing: kept open</span><b>${t.kept_open_count}</b></div>`:''}
   <div class="kv"><span>Writing Charges (5%)</span><span>Rs ${inr(t.charges_total)}</span></div>
   <div class="kv"><span>Route Expenses</span><span>Rs ${inr(t.expenses_total)} (${t.expenses_count} routes)</span></div>
   <div class="kv"><span>Calculated Closing</span><span>Rs ${inr(t.calculated_closing)}</span></div>
@@ -1774,6 +1777,9 @@ function xlLoadWeekDone(){
   <div class="kv"><span>Week Date</span><b>${fmtDate(r.week_date)}</b></div>
   <div class="kv"><span>Collections Loaded</span><span>Rs ${inr(t.collections_total)} (${t.collections_count} payments)</span></div>
   <div class="kv"><span>Adapu Loaded</span><span>Rs ${inr(t.adapu_total)} (${t.adapu_count} loans)</span></div>
+  ${t.new_loans_count?`<div class="kv"><span>New loan records created</span><span>${t.new_loans_count}</span></div>`:''}
+  ${t.repairs_count?`<div class="kv"><span>Moved to a new loan</span><b>${t.repairs_count}</b></div>`:''}
+  ${t.kept_open_count?`<div class="kv"><span>Marked x but still owing: kept open</span><b>${t.kept_open_count}</b></div>`:''}
   <div class="kv"><span>Expenses Loaded</span><span>Rs ${inr(t.expenses_total)}</span></div>
   <div class="kv"><span>Archived Drive File</span><span><a href="${esc(d.drive.file_url)}" target="_blank" rel="noopener" style="color:var(--pri)">${esc(d.drive.file_name)}</a></span></div>
   <div class="row" style="gap:8px;margin-top:12px"><button id="lw_done_back" class="pri" style="flex:1">Back to Excel Controls</button></div></div>`;
