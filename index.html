@@ -345,6 +345,35 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 .tk.on .bx{background:var(--k,#185FA5)}
 .tk b{display:block;font-size:14px}.tk small{color:var(--mut);font-size:11.5px}
 .tk .adm{font-size:10.5px;font-weight:400;color:var(--mut);border:1px solid var(--bd);border-radius:6px;padding:0 5px;margin-left:6px}
+/* online / offline button (one fixed element, top right) and the lock cover */
+header>:first-child{padding-right:42px}
+.net{position:fixed;top:8px;right:9px;width:38px;height:38px;border-radius:50%;z-index:50;display:flex;align-items:center;justify-content:center;border:0;padding:0;background:transparent}
+.net i{width:22px;height:22px;border-radius:50%;display:block;position:relative;z-index:2;box-shadow:0 0 0 3px var(--card)}
+.net.up i{background:#1fa64a}
+.net.dn i{background:#d93025}
+.net.dn b{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2.5px solid #d93025;z-index:1;opacity:0;animation:netwave 1.8s ease-out infinite}
+.net.dn b:nth-of-type(2){animation-delay:.9s}
+@keyframes netwave{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.75);opacity:0}}
+@media (prefers-reduced-motion:reduce){.net.dn b{animation:none;opacity:.5;transform:scale(1.3)}}
+body:has(.fsov) .net{display:none}
+#lockcv{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:26px;overflow:auto}
+#lockcv .lkin{max-width:340px;width:100%;margin:0 auto}
+#lockcv h1{font-size:22px}
+#lockcv .lkwho{margin:14px 0 4px;font-size:15px;font-weight:600}
+#lockcv .lkic{font-size:34px;margin-bottom:6px}
+#lockcv .lkoff{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:6px 10px;font-size:12.5px;margin:10px 0 0}
+#lockcv .lkbox{background:var(--badbg);border:1.5px solid var(--bad);color:var(--bad);border-radius:12px;padding:12px;font-size:14px;font-weight:600;margin:12px 0}
+#lockcv .lkbox small{display:block;font-weight:400;margin-top:4px;font-size:12.5px}
+#lockcv .lkno{font-size:12px;color:var(--mut);margin-top:12px;text-align:center}
+#lockcv .lklink{display:block;width:100%;background:none;border:0;color:var(--pri);font-size:13px;text-align:center;margin-top:14px;text-decoration:underline}
+#lockcv input{letter-spacing:4px;font-size:16px}
+#lockcv button.gh{width:100%;background:var(--card);color:var(--pri);border:1.5px solid var(--pri);font-weight:600;padding:11px}
+#lockcv button.pri{width:100%;padding:11px;font-weight:600}
+#offmsg{z-index:60}
+#offmsg .sheet{border-top:4px solid var(--bad)}
+#offmsg h3{margin:0 0 6px;font-size:17px;color:var(--bad)}
+.lkrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--bd)}
+.lkrow:last-child{border-bottom:0}
 </style>
 </head>
 <body>
@@ -395,7 +424,9 @@ async function api(action,body){
       fetch(window.APP_CONFIG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({action,token:S.token,district_id:S.dist||'D1'},body||{})),signal:ac?ac.signal:undefined}),
       new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),apiTimeout()+1000))]);
     j=await r.json();
+    netMark(false);
   }catch(e){
+    netMark(true);
     throw new Error(e&&(e.name==='AbortError'||e.message==='timeout')?'The server did not answer. Check your signal and try again. Your entries are safe on this phone.':(e&&e.message)||'Could not reach the server');
   }finally{clearTimeout(tm)}
   if(j.error==='auth'){S.token=null;await kvSet('auth',null);render();throw new Error('Signed out. Sign in again. Your waiting entries are kept.')}
@@ -468,11 +499,15 @@ setInterval(()=>{if(!document.hidden&&S.tab==='queue'&&!S.home&&!S.hist&&!typing
 function toast(m){S.toast=m;render();clearTimeout(toast.t);toast.t=setTimeout(()=>{S.toast='';render()},3200)}
 
 /* ============ auth ============ */
+const triesLeft=n=>n+(n===1?' try':' tries')+' left.';
 async function login(user_id,pin){
-  const r=await fetch(window.APP_CONFIG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',user_id,pin})});
-  const j=await r.json();if(!j.ok)throw new Error(j.error||'Sign in failed');
+  let j;
+  try{const r=await fetch(window.APP_CONFIG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',user_id,pin})});j=await r.json();netMark(false)}
+  catch(e){netMark(true);throw e}
+  if(!j.ok)throw new Error(j.error==='locked'?(j.message||'Locked. Ask the admin to unlock you.'):(j.error||'Sign in failed')+(j.tries_left!=null?'. '+triesLeft(j.tries_left):''));
   S.user=j.user;S.token=j.token;S.data=j.data;S.home=true;S.hs=null;S.dist=null;
   await kvSet('auth',{user:S.user,token:S.token});await kvSet('data',S.data);
+  await lockGood(S.user.user_id,pin);
   await refreshQueue();rebuild();
 }
 async function logout(){S.user=null;S.token=null;S.hist=null;placeLast='';await kvSet('auth',null);await kvSet('place',null);render()}
@@ -540,7 +575,7 @@ window.addEventListener('popstate',e=>{
 });
 function render(){
   S.stale=false;
-  navSync();
+  navSync();lockHook();
   const a=$('#app');
   if(!S.user||!S.token&&!S.data){a.innerHTML=loginView();bindLogin();return}
   if(!S.token){a.innerHTML=loginView(true);bindLogin();return}
@@ -2363,6 +2398,7 @@ function permsView(){
   const trow=(k,title,desc)=>`<div class="trow"><div><p class="nm">${title}</p><p class="sub">${desc}</p></div><label class="sw"><input type="checkbox" data-pk="${k}" ${getP(k)?'checked':''}><span class="slider"></span></label></div>`;
   const picon=`<span style="width:42px;height:42px;border-radius:13px;background:#FBEAF0;display:flex;align-items:center;justify-content:center;flex:none">${ic('gear','#A32D2D',26)}</span>`;
   return`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${picon}<div><h1>Staff Permissions</h1><p class="sub">Admin configuration · ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div></div></div></header><main>
+  ${lockedCard()}
   <p class="sub" style="margin:0 2px 10px">Configure what staff members are permitted to do in the app.</p>
   <div class="card" style="margin-bottom:10px">
     <b style="font-size:13px;color:var(--pri)">Loan Management</b>
@@ -2386,6 +2422,7 @@ function permsView(){
 }
 function bindPerms(){
   const pb=$('#pback');if(pb)pb.onclick=goHome;
+  lkuBind();
   document.querySelectorAll('[data-pk]').forEach(inp=>{
     inp.onchange=async e=>{
       const k=e.target.dataset.pk,v=e.target.checked?1:0;
@@ -2539,6 +2576,205 @@ function bindMaint(){
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this category from new expenses?'))return;await tryOp({type:'categoryRemove',cat_id:b.dataset.rm},'Category removed')});
 }
 
+/* ============ lock cover, offline PIN check, online/offline button ============
+   - 10 minutes with no touch: an opaque cover (not part of #app) asks for the PIN. The screens under it are untouched.
+   - Online the server checks the PIN (3 wrong tries lock the user until the admin unlocks).
+   - Offline the PIN is checked against a scrambled copy made on this phone from the PIN last typed online.
+     3 wrong PINs offline lock the phone; the lock is reported to the server when net returns.
+   - One round button (green online, red with a wave offline) and a reminder every 5 minutes while offline. */
+let LOCK_IDLE_MS=10*60*1000,LOCK_TRIES=3,NET_REMIND_MS=5*60*1000;
+const LK={last:Date.now(),st:{user_id:'',locked:false,reported:true,fails:0},copy:null,ask:false,msg:'',busy:false};
+const lockSave=()=>kvSet('lockst',LK.st).catch(()=>{});
+function lockSt(){
+  if(S.user&&LK.st.user_id!==S.user.user_id)LK.st={user_id:S.user.user_id,locked:false,reported:true,fails:0};
+  return LK.st;
+}
+async function pinHash(salt,pin){
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));
+  return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+/* a good PIN typed online: keep a scrambled copy for offline unlocking, clear any lock, start the idle clock */
+async function lockGood(user_id,pin){
+  try{const salt=uid(),c={user_id,salt,hash:await pinHash(salt,pin)};LK.copy=c;await kvSet('lockcopy',c)}catch(e){}
+  LK.st={user_id,locked:false,reported:true,fails:0};await lockSave();touched();
+}
+let _touchSaved=0;
+function touched(){LK.last=Date.now();if(LK.last-_touchSaved>5000){_touchSaved=LK.last;kvSet('lasttouch',LK.last).catch(()=>{})}}
+['pointerdown','keydown','touchstart','scroll'].forEach(ev=>window.addEventListener(ev,e=>{
+  if($('#lockcv'))return;touched();
+},{capture:true,passive:true}));
+
+const netDown=()=>!navigator.onLine||!!S.netErr;
+function netMark(bad){if(!!S.netErr!==bad){S.netErr=bad;updNet()}}
+function lockHook(){updNet();if(!(S.user&&S.token))coverHide()}
+
+function coverHtml(){
+  const st=lockSt(),down=netDown(),who=S.user?esc(S.user.name)+(S.user.role?' ('+esc(S.user.role)+')':''):'';
+  const out=(st.locked&&!st.reported)?'':'<button class="lklink" id="lk_out">Sign in as someone else</button>';
+  let body;
+  if(st.locked&&!LK.ask){
+    body=`<div class="lkbox">Locked. Ask the admin to unlock you.${st.reported?'':'<small>Offline: this lock will be reported to the admin when net returns. Your entries are kept and will upload.</small>'}</div>
+    <div class="err" id="lk_e">${esc(LK.msg)}</div><button class="gh" id="lk_try">Try again</button>`;
+  }else{
+    body=`${down&&!st.locked?'<div class="lkoff">&#9888; Offline: PIN is checked on this phone</div>':''}${st.locked?'<div class="lkoff">Enter your PIN: the server will check if you are unlocked</div>':''}
+    <label style="margin-top:12px">PIN</label><input id="lk_p" type="password" inputmode="numeric" autocomplete="off">
+    <div class="err" id="lk_e">${esc(LK.msg)}</div><button class="pri" id="lk_go">Unlock</button>`;
+  }
+  return`<div class="lkin"><div class="lkic">&#128274;</div><h1>Loan Collection</h1><p class="sub">${st.locked?'Locked':'Locked after '+Math.round(LOCK_IDLE_MS/60000)+' minutes idle'}</p>
+  <div class="lkwho">${who}</div>${body}${out}${down&&!st.locked?'<p class="lkno">Your entries are safe on this phone and upload when signal returns.</p>':''}</div>`;
+}
+function coverBind(){
+  const g=$('#lk_go'),p=$('#lk_p'),t=$('#lk_try'),o=$('#lk_out');
+  if(g)g.onclick=lockGo;
+  if(p){p.onkeydown=e=>{if(e.key==='Enter')lockGo()};try{p.focus()}catch(e){}}
+  if(t)t.onclick=()=>{
+    if(netDown()){$('#lk_e').textContent='No internet. Connect and try again.';return}
+    LK.ask=true;LK.msg='';coverDraw();
+  };
+  if(o)o.onclick=()=>{
+    if(S.queue.some(x=>!x.failed)&&!confirm('Entries are still waiting to sync. They stay on this phone. Sign out anyway?'))return;
+    coverHide();logout();
+  };
+}
+function coverDraw(){const c=$('#lockcv');if(!c)return;c.innerHTML=coverHtml();coverBind()}
+function coverShow(){
+  if($('#lockcv')||!(S.user&&S.token))return;
+  try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}catch(e){}
+  LK.ask=false;LK.msg='';
+  const c=document.createElement('div');c.id='lockcv';c.setAttribute('role','dialog');c.setAttribute('aria-label','Locked');
+  document.body.appendChild(c);coverDraw();
+}
+function coverHide(){const c=$('#lockcv');if(c){c.remove();LK.ask=false;LK.msg='';touched()}}
+
+async function lockOnline(pin){
+  let j;
+  try{
+    const r=await fetch(window.APP_CONFIG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'login',user_id:S.user.user_id,pin})});
+    j=await r.json();netMark(false);
+  }catch(e){netMark(true);return{net:1}}
+  const st=lockSt();
+  if(j.ok){
+    S.token=j.token;S.user=j.user;await kvSet('auth',{user:S.user,token:S.token});
+    await lockGood(S.user.user_id,pin);return{ok:1};
+  }
+  if(j.error==='locked'){st.locked=true;st.reported=true;st.fails=0;await lockSave();return{locked:1}}
+  return{msg:'Wrong PIN.'+(j.tries_left!=null?' '+triesLeft(j.tries_left):'')};
+}
+async function lockOffline(pin){
+  const c=LK.copy,st=lockSt();
+  if(!c||c.user_id!==S.user.user_id)return{msg:'No internet. Connect to unlock. Your entries are safe.'};
+  let h;try{h=await pinHash(c.salt,pin)}catch(e){return{msg:'No internet. Connect to unlock.'}}
+  if(h===c.hash){st.fails=0;await lockSave();return{ok:1}}
+  st.fails=(st.fails||0)+1;
+  if(st.fails>=LOCK_TRIES){st.locked=true;st.reported=false;st.fails=0;await lockSave();return{locked:1}}
+  await lockSave();
+  return{msg:'Wrong PIN. '+triesLeft(LOCK_TRIES-st.fails)};
+}
+async function lockGo(){
+  if(LK.busy)return;
+  const p=$('#lk_p'),pin=p?p.value.trim():'';
+  if(!pin){$('#lk_e').textContent='Enter your PIN';return}
+  LK.busy=true;$('#lk_go').disabled=true;
+  let r;
+  try{
+    const st=lockSt();
+    if(!st.locked&&netDown())r=await lockOffline(pin);
+    else{
+      r=await lockOnline(pin);
+      if(r.net)r=st.locked?{msg:'No internet. Connect to ask the server.'}:await lockOffline(pin);
+    }
+  }catch(e){r={msg:e.message||'Could not unlock'}}
+  LK.busy=false;
+  if(r.ok){coverHide();return}
+  if(r.locked){LK.ask=false;LK.msg='';coverDraw();return}
+  LK.msg=r.msg||'';
+  const e=$('#lk_e');if(e)e.textContent=LK.msg;
+  const g=$('#lk_go');if(g)g.disabled=false;
+  if(p){p.value='';try{p.focus()}catch(x){}}
+}
+async function lockReport(){
+  const st=lockSt();
+  if(!st.locked||st.reported||!S.token||netDown())return;
+  try{await api('reportLock');st.reported=true;await lockSave();if($('#lockcv'))coverDraw()}catch(e){}
+}
+function lockCheck(){
+  if(!(S.user&&S.token)){coverHide();return}
+  lockReport();
+  if($('#lockcv'))return;
+  const st=lockSt();
+  if(st.locked){coverShow();return}
+  if(Date.now()-LK.last>LOCK_IDLE_MS){
+    // offline with no PIN copy on this phone: never block the user
+    if(netDown()&&!(LK.copy&&LK.copy.user_id===S.user.user_id))return;
+    coverShow();
+  }
+}
+setInterval(lockCheck,5000);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)kvSet('lasttouch',LK.last).catch(()=>{});else lockCheck();
+});
+
+/* the round online/offline button */
+let _remAt=0;
+function updNet(){
+  let el=$('#netdot');
+  if(!(S.user&&S.token)){if(el)el.remove();_remAt=0;const m=$('#offmsg');if(m)m.remove();return}
+  const down=netDown();
+  if(!el){el=document.createElement('button');el.id='netdot';el.type='button';el.onclick=netTap;document.body.appendChild(el)}
+  const cls='net '+(down?'dn':'up');
+  if(el.className!==cls){
+    el.className=cls;el.innerHTML=down?'<b></b><b></b><i></i>':'<i></i>';
+    el.setAttribute('aria-label',down?'Offline. Entries are saved on this phone':'Online');
+  }
+  if(down){if(!_remAt)_remAt=Date.now()+NET_REMIND_MS}
+  else{_remAt=0;const m=$('#offmsg');if(m)m.remove()}
+}
+function netTap(){
+  if(netDown()){toast('Offline. Entries are saved on this phone and upload when signal returns.');return}
+  toast('Online'+(lastSync?', last sync '+new Date(lastSync).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):''));
+}
+setInterval(()=>{
+  if(!_remAt||Date.now()<_remAt)return;
+  _remAt=Date.now()+NET_REMIND_MS;
+  if(!(S.user&&S.token)||!netDown()||$('#lockcv')||$('#offmsg'))return;
+  const m=document.createElement('div');m.className='modal';m.id='offmsg';
+  m.innerHTML=`<div class="sheet"><h3>You are offline</h3><p>Entries are saved on this phone and will upload when signal returns.</p><button class="pri" id="offok" style="width:100%;padding:11px">OK</button></div>`;
+  document.body.appendChild(m);$('#offok').onclick=()=>m.remove();
+},5000);
+
+/* admin: locked users card on the Staff Permissions screen */
+const lkTime=s=>{const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return s&&s.length>=16?Number(s.slice(8,10))+' '+M[Number(s.slice(5,7))-1]+', '+xhTime(s):''};
+function lockedCard(){
+  if(S.user.role!=='admin')return'';
+  const L=S.lku,list=L&&L.list;
+  if(!list){
+    const m=!L||L.loading?(navigator.onLine?'Loading...':'Needs internet.'):(L.err||'Could not load.');
+    return`<div class="card" style="margin-bottom:10px"><b>Locked users</b><p class="sub">${esc(m)}</p></div>`;
+  }
+  if(!list.length)return`<div class="card" style="margin-bottom:10px"><b>Locked users</b> <span class="chip ok">none locked</span><p class="sub">No locked users</p></div>`;
+  return`<div class="card" style="margin-bottom:10px;border:2px solid var(--bad)"><b>Locked users</b><p class="sub">Locked after ${LOCK_TRIES} wrong PINs. They cannot sign in or unlock until you unlock them.</p>
+  ${list.map(u=>`<div class="lkrow"><div><b>${esc(u.name||u.user_id)}</b> <span class="chip bad">locked</span><p class="sub">${esc(u.user_id)} · ${esc(lkTime(u.locked_at))}${u.from_phone?' · from phone (offline)':''}</p></div><button class="pri sm" data-ul="${esc(u.user_id)}">Unlock</button></div>`).join('')}</div>`;
+}
+async function lkuLoad(){
+  const L=S.lku=S.lku||{};
+  if(L.loading)return;
+  L.loading=true;
+  try{const j=await api('lockedUsers');L.list=j.locked||[];L.err=''}catch(e){L.err=e.message}
+  L.loading=false;L.at=Date.now();
+  if(S.home&&S.hs==='perms')render();
+}
+function lkuBind(){
+  if(S.user.role!=='admin')return;
+  const L=S.lku;
+  if(navigator.onLine&&(!L||(!L.loading&&Date.now()-(L.at||0)>30000)))lkuLoad();
+  document.querySelectorAll('[data-ul]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    try{const j=await api('unlockUser',{user_id:b.dataset.ul});S.lku.list=j.locked||[];toast('Unlocked')}
+    catch(e){b.disabled=false;toast(e.message)}
+  });
+}
+
+
 /* ============ boot ============ */
 /* the version shown on the dashboard is the installed cache name (loanapp-vNN in sw.js), so it never needs editing here */
 async function loadAppVer(){try{const ks=(await caches.keys()).filter(k=>/^loanapp-v\d+$/.test(k)).map(k=>k.slice(8)).sort((a,b)=>a.replace('v','')-b.replace('v',''));if(ks.length){window.APPV=ks[ks.length-1];document.querySelectorAll('.appv').forEach(e=>e.textContent=window.APPV)}}catch(e){}}
@@ -2551,10 +2787,11 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator
   const a=await kvGet('auth'),d=await kvGet('data');
   if(d)S.data=d;
   if(a&&a.user){S.user=a.user;S.token=a.token}
+  try{LK.copy=(await kvGet('lockcopy'))||null;const ls=await kvGet('lockst');if(ls)LK.st=ls;const lt=await kvGet('lasttouch');if(lt)LK.last=lt}catch(e){}
   await refreshQueue();rebuild();
   let pl=null;try{pl=await kvGet('place')}catch(e){}
   try{restorePlace(pl)}catch(e){S.home=true;S.hist=null}
-  render();
+  render();lockCheck();
   if(S.token&&navigator.onLine)syncNow(false);
 })();
 </script>
