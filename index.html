@@ -2362,8 +2362,11 @@ function bindDashboard(){
     sh[k]=!sh[k];render()});
   document.querySelectorAll('[data-dw]').forEach(b=>b.onclick=()=>{
     const id=selId(),dd=(S.dash||[]).find(x=>x.district_id===id);if(!dd)return;
+    // First tap selects the week. A second tap on the already selected week opens that week (like the district card).
+    const again=viewWeek(id)===b.dataset.dw;
     S.dwk=S.dwk||{};S.dwk[id]={wk:b.dataset.dw,cur:dd.week_date};
     S.weekSel=b.dataset.dw;
+    if(again){enterDist(id);return}
     render();
   });
   document.querySelectorAll('[data-wk]').forEach(r=>r.onclick=()=>{S.trWk=r.dataset.wk;const row=trendData(selId()).find(x=>x.dt===S.trWk),tp=$('#trtip');if(tp)tp.innerHTML=weekTip(row)});
