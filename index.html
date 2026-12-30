@@ -180,6 +180,29 @@ input.nudge,.seg.nudge,input.amt:focus + .seg{border-color:#D97706;animation:ndg
 .tg{font-size:11px;padding:2px 8px;border-radius:6px;border:0}
 .tg.on{background:var(--okbg);color:var(--ok)}.tg.off{background:var(--bg);color:var(--mut);border:1px solid var(--bd)}
 .kv{display:flex;justify-content:space-between;font-size:14px;padding:3px 0}
+/* Excel load history cards (Excel controls screen) */
+details.xh>summary{cursor:pointer;font-weight:600;display:flex;justify-content:space-between;align-items:center;list-style:none}
+details.xh>summary::-webkit-details-marker{display:none}
+details.xh>summary i{font-style:normal;color:var(--mut);font-weight:400}
+details.xh>summary .xar{display:inline-block;font-size:11px;transition:transform .15s}
+details.xh[open]>summary .xar{transform:rotate(180deg)}
+.lhe{border:1px solid var(--bd);border-radius:10px;margin-top:10px;overflow:hidden;background:#fff}
+.lhe .xt{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:#f1f5fb;border-bottom:1px solid var(--bd)}
+.lhe.wk .xt{background:#eef7f0}
+.lhe .xt b{font-size:15px}
+.lhe .xt span{font-size:12px;color:var(--mut);text-align:right}
+.lhe .xg{padding:6px 10px 0;display:flex;flex-wrap:wrap;gap:4px}
+.lhe .xg .chip{margin-right:4px;font-size:11.5px;font-weight:600;padding:2px 8px}
+.lhe .xg .chip.cur{background:#e8f0fb;color:var(--pri);border-color:transparent}
+.lhe .lhr{padding:6px 10px 2px}
+.lhe .lhr div{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed #eceff2;font-size:13px}
+.lhe .lhr div:last-child{border-bottom:0}
+.lhe .lhr em{font-style:normal;color:var(--mut);flex:none}
+.lhe .lhr strong{font-weight:600;text-align:right;word-break:break-word}
+.lhe .xa{padding:6px 10px 10px}
+.lhe .xa a{display:block;text-align:center;border:1.5px solid var(--pri);color:var(--pri);border-radius:9px;padding:8px 6px;font-size:12.5px;font-weight:600;text-decoration:none}
+.lhe .xa .none{display:block;text-align:center;border:1.5px dashed #c9ced6;color:var(--mut);border-radius:9px;padding:8px 6px;font-size:12.5px}
+
 .kv.t{border-top:1px solid var(--bd);margin-top:6px;padding-top:8px;font-weight:600}
 .line{font-size:12px;color:var(--mut);margin-top:4px}
 .login{max-width:340px;margin:12vh auto;padding:0 16px}
@@ -1421,7 +1444,7 @@ function orderCard(){
   ${open&&admin?`<div class="row" style="gap:8px;margin-top:8px"><button id="ordr" ${changed?'':'disabled'} style="flex:1">Reset</button><button class="pri" id="ords" ${changed?'':'disabled'} style="flex:1">${future?'Save from '+fmtDate(W):'Save order'}</button></div>`:''}`;
 }
 function bindMore(){
-  document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{S.sub=b.dataset.sub;if(S.sub==='excel')S.xl.status=null;render();window.scrollTo(0,0)});
+  document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{S.sub=b.dataset.sub;if(S.sub==='excel'){S.xl.status=null;S.xlHist=null}render();window.scrollTo(0,0)});
   const sb=$('#subback');if(sb)sb.onclick=()=>{history.back()};
   if(S.sub==='excel'){bindExcel();return}
   if(S.sub==='order'){bindOrder();return}
@@ -1727,6 +1750,7 @@ const xlNote=n=>n?`<p class="sub" style="text-align:center;margin:4px 0 10px">${
 function excelScreen(){return excelPage()}
 function excelPage(){
   const sn=S.snap;
+  xlHistNeed();
   const xicon=`<span style="width:42px;height:42px;border-radius:13px;background:#EAF3DE;display:flex;align-items:center;justify-content:center;flex:none"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3B6D11" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M10 4v16"/></svg></span>`;
   const head=`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${xicon}<div><h1>Excel controls</h1><p class="sub">${esc(sn.district||'')} · ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div></div></div></header>`;
   return head+`<main>${S.user.role==='admin'&&navigator.onLine?xlLwTop():''}${S.xlLw&&S.xlLw.report||S.xlLw&&S.xlLw.done?'':(S.user.role==='admin'&&navigator.onLine?impTop():'')}${S.imp.report||S.imp.done||(S.xlLw&&S.xlLw.report)||(S.xlLw&&S.xlLw.done)?'':excelBody()}</main><nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="xhome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
@@ -1784,13 +1808,56 @@ function xlLoadWeekDone(){
   <div class="kv"><span>Archived Drive File</span><span><a href="${esc(d.drive.file_url)}" target="_blank" rel="noopener" style="color:var(--pri)">${esc(d.drive.file_name)}</a></span></div>
   <div class="row" style="gap:8px;margin-top:12px"><button id="lw_done_back" class="pri" style="flex:1">Back to Excel Controls</button></div></div>`;
 }
+/* ---- Excel load history: two folded lists (read only). Set-ups of every district, and week loads of the district chosen above. ---- */
+const XH_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const xhDay=s=>s?Number(s.slice(8,10))+' '+XH_MON[Number(s.slice(5,7))-1]+' '+s.slice(0,4):'';
+const xhTime=s=>{if(!s||s.length<16)return'';const h=Number(s.slice(11,13));return (h%12||12)+':'+s.slice(14,16)+' '+(h>=12?'pm':'am')};
+const xhRow=(k,v)=>`<div><em>${k}</em><strong>${v}</strong></div>`;
+const xhBtn=(u,t,none)=>/^https:\/\//.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:(none?`<span class="none">${none}</span>`:'');
+const xhDistName=id=>{const d=((S.db&&S.db.districts)||[]).find(x=>x.district_id===id);return d?d.name:id};
+async function xlHistLoad(did){
+  const H=S.xlHist=S.xlHist||{};
+  if(H.loading)return;
+  H.loading=true;H.did=did;H.err='';H.week=[];
+  try{const j=await api('excelHistory',{district_id:did});H.setup=(j.history&&j.history.setup)||[];H.week=(j.history&&j.history.week)||[]}
+  catch(e){H.err=e.message;H.setup=H.setup||[];H.week=[]}
+  H.loading=false;
+  if(S.tab==='more'&&S.sub==='excel')render();
+}
+/* fetch when the screen opens, when the district changes, and after a load (S.xlHist is cleared then) */
+function xlHistNeed(){
+  if(S.user.role!=='admin'||!navigator.onLine)return;
+  const did=S.dist||selId()||'D1',H=S.xlHist;
+  if(!H||(H.did!==did&&!H.loading))xlHistLoad(did);
+}
+function xlHistBox(id,title,count,open,body){
+  return `<details class="card xh" id="${id}" style="margin-top:12px" ${open?'open':''}><summary>${title}<i>${count} <span class="xar">&#9660;</span></i></summary>${body}</details>`;
+}
+function xlSetupHistoryCard(){
+  const H=S.xlHist||{},list=H.setup||[];
+  const cards=list.map((h,i)=>{
+    const newest=!list.slice(0,i).some(x=>x.district_id===h.district_id);
+    const older=list.slice(i+1).find(x=>x.district_id===h.district_id);
+    const tags=(newest?'<span class="chip cur">Data in the app now</span>':'')+(older?`<span class="chip ok">Replaced the set-up of ${xhDay(older.loaded_at).slice(0,-5)}, ${xhTime(older.loaded_at)}</span>`:'');
+    const odd=h.week_date&&h.loaded_at&&h.week_date.slice(0,4)<h.loaded_at.slice(0,4)?' (year looks wrong)':'';
+    return `<div class="lhe"><div class="xt"><b>${esc(xhDistName(h.district_id))}</b><span>${xhDay(h.loaded_at)}<br>${xhTime(h.loaded_at)}</span></div>
+    ${tags?`<div class="xg">${tags}</div>`:''}
+    <div class="lhr">${xhRow('Excel file',h.file_name?esc(h.file_name):'Not recorded')}${xhRow('First week',xhDay(h.week_date)+odd)}${h.routes>0?xhRow('Routes',fmtN(h.routes)):''}${h.customers>0?xhRow('Customers',fmtN(h.customers)+(h.open_loans>0?' ('+fmtN(h.open_loans)+' open)':'')):''}${h.outstanding>0?xhRow('Outstanding','Rs '+inr(h.outstanding)):''}${xhRow('Opening cash','Rs '+inr(h.opening_cash))}${xhRow('Done by',esc(h.loaded_by))}</div>
+    ${h.backup_url?`<div class="xa">${xhBtn(h.backup_url,'Open backup copy')}</div>`:''}</div>`}).join('');
+  const body=cards||`<p class="sub" style="margin:8px 0 0">${H.loading||!H.did?'Loading…':(H.err?esc(H.err):'No set-up recorded yet.')}</p>`;
+  return xlHistBox('xh_setup','Set-up history',list.length,H.openSetup,body);
+}
 function xlLoadWeekHistoryCard(){
-  const hist=S.xlLw.history||[];
-  if(!hist.length)return '';
-  return `<details class="card" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Past Loaded Workbooks (${hist.length})</summary>
-  <div style="margin-top:8px">${hist.map(h=>`<div style="padding:8px 0;border-top:1px solid var(--bd)"><div class="row"><b>${fmtDate(h.week_date)}</b><span class="sub">${esc(h.loaded_at?h.loaded_at.slice(0,16):'')}</span></div>
-  <div class="sub">Collections: Rs ${inr(h.collections_total)} (${h.collections_count}) · Adapu: Rs ${inr(h.adapu_total)} · Exp: Rs ${inr(h.expenses_total)}</div>
-  <div style="margin-top:4px"><a href="${esc(h.drive_url)}" target="_blank" rel="noopener" style="color:var(--pri);font-size:12px">${esc(h.file_name)}</a></div></div>`).join('')}</div></details>`;
+  const H=S.xlHist||{},list=H.week||[];
+  const cards=list.map(h=>{
+    const more=(h.adapu_total>0||h.adapu_count>0?xhRow('New loans (Adapu)','Rs '+inr(h.adapu_total)+' ('+h.adapu_count+' loans)'):'')
+      +(h.expenses_total>0||h.expenses_count>0?xhRow('Expenses','Rs '+inr(h.expenses_total)+' ('+h.expenses_count+')'):'')
+      +(h.opening_cash||h.closing_cash?xhRow('Opening cash','Rs '+inr(h.opening_cash))+xhRow('Closing cash','Rs '+inr(h.closing_cash)):'');
+    return `<div class="lhe wk"><div class="xt"><b>Week ${xhDay(h.week_date)}</b><span>Loaded ${h.loaded_at?Number(h.loaded_at.slice(8,10))+' '+XH_MON[Number(h.loaded_at.slice(5,7))-1]:''}<br>${xhTime(h.loaded_at)}</span></div>
+    <div class="lhr">${xhRow('Collections','Rs '+inr(h.collections_total)+' ('+h.collections_count+' payments)')}${more}${xhRow('Done by',esc(h.loaded_by))}</div>
+    <div class="xa">${xhBtn(h.drive_url,'Open Excel file','Excel file was not kept')}</div></div>`}).join('');
+  const body=cards||`<p class="sub" style="margin:8px 0 0">${H.loading||!H.did?'Loading…':(H.err?esc(H.err):'No week loaded from Excel yet.')}</p>`;
+  return xlHistBox('xh_week','Week loads',esc(xhDistName(H.did||S.dist||selId()||'D1'))+' · '+list.length,H.openWeek,body);
 }
 function excelBody(){
   if(S.user.role!=='admin')return xlNote('Only admin can use the Excel controls.');
@@ -1858,7 +1925,7 @@ function impTop(){
   <div style="margin:8px 0"><label style="font-size:12px;font-weight:600;color:var(--mut)">Target district for this workbook:</label><select id="imp_dist" style="margin-top:3px">${dOpts}</select></div>
   <input type="file" id="imp_f" accept=".xlsm,.xlsx" style="display:none">
   <button class="pri" id="imp_c" style="width:100%;margin-top:8px" ${m.busy?'disabled':''}>${m.busy?'Reading the workbook…':'Choose workbook (.xlsm)'}</button>
-  ${m.msg?`<p class="sub" style="color:var(--bad);margin-top:8px">${esc(m.msg)}</p>`:''}</div>`;
+  ${m.msg?`<p class="sub" style="color:var(--bad);margin-top:8px">${esc(m.msg)}</p>`:''}</div>`+xlSetupHistoryCard();
 }
 function impReview(){
   const m=S.imp,r=m.report,li=t=>`<div style="padding:5px 0">${t}</div>`;
@@ -1986,7 +2053,7 @@ function fileToB64(f){return new Promise((res,rej)=>{const r=new FileReader();r.
 function xlReview(req){xlRun('review',async()=>{const j=await api('excelPreview',req);S.xl.review={req:req,report:j.report}})}
 function bindLoadWeek(){
   const m=S.xlLw;
-  const ldist=$('#lw_dist');if(ldist)ldist.onchange=e=>{switchDist(e.target.value,true);S.dist=e.target.value;rebuild();render()};
+  const ldist=$('#lw_dist');if(ldist)ldist.onchange=e=>{switchDist(e.target.value,true);S.sub='excel';S.dist=e.target.value;rebuild();render()};
   const c=$('#lw_c');if(c){const f=$('#lw_f');c.onclick=()=>f.click();
     f.onchange=async()=>{const file=f.files[0];if(!file)return;
       m.file=file.name;m.busy=true;m.msg='';m.report=null;m.done=null;render();
@@ -2005,7 +2072,7 @@ function bindLoadWeek(){
     try{
       const j=await api('excelLoadWeekApply',{name:m.file,b64:m.b64,district_id:S.dist||selId()||'D1'});
       if(!j.ok)throw new Error(j.error||'Load failed');
-      m.done=j;m.report=null;m.history=j.history||[];
+      m.done=j;m.report=null;m.history=j.history||[];S.xlHist=null;
       toast('Week '+fmtDate(j.report.week_date)+' loaded from Excel');
     }catch(e){m.msg=e.message||'Could not load week';}
     m.busy=false;render();
@@ -2014,9 +2081,11 @@ function bindLoadWeek(){
 }
 function bindExcel(){
   const xh=$('#xhome');if(xh)xh.onclick=goHome;
+  const hs=$('#xh_setup');if(hs)hs.ontoggle=()=>{if(S.xlHist)S.xlHist.openSetup=hs.open};
+  const hw=$('#xh_week');if(hw)hw.ontoggle=()=>{if(S.xlHist)S.xlHist.openWeek=hw.open};
   bindImport();
   bindLoadWeek();
-  const xld=$('#xl_dist');if(xld)xld.onchange=e=>{switchDist(e.target.value,true);S.dist=e.target.value;rebuild();render()};
+  const xld=$('#xl_dist');if(xld)xld.onchange=e=>{switchDist(e.target.value,true);S.sub='excel';S.dist=e.target.value;rebuild();render()};
   const c=$('#xl_c');if(c){const f=$('#xl_f');c.onclick=()=>f.click();f.onchange=()=>{const file=f.files[0];if(!file)return;
     xlRun('connect',async()=>{const b64=await fileToB64(file);const j=await api('excelConnect',{name:file.name,b64:b64,week:S.snap.week_date,district_id:S.dist||selId()||'D1'});S.xl.report=j.report;S.xl.status=j.status;if(!j.ok)S.xl.msg=j.error||'The workbook did not pass the checks';else{S.xl.report=null;toast('Excel connected')}})}}
   const wk=S.snap.week_date;
@@ -2281,7 +2350,7 @@ function bindDashboard(){
     if(k==='loan')return go('New loan',id=>{switchDist(id,true);S.home=false;S.tab='collect';S.nlPick=true;render();newLoanModal()});
     if(k==='exp'){S.hs='cats';render();window.scrollTo(0,0);return}
     if(k==='order')return go('Route order',id=>{switchDist(id,true);S.home=false;S.tab='more';S.sub='order';render();window.scrollTo(0,0)});
-    if(k==='excel')return go('Excel controls',id=>{switchDist(id,true);S.home=false;S.tab='more';S.sub='excel';S.xl.status=null;render();window.scrollTo(0,0)});
+    if(k==='excel')return go('Excel controls',id=>{switchDist(id,true);S.home=false;S.tab='more';S.sub='excel';S.xl.status=null;S.xlHist=null;render();window.scrollTo(0,0)});
   });
   const lo=$('#lo');if(lo)lo.onclick=()=>{if(S.queue.some(o=>!o.failed)&&!confirm('Entries are still waiting to sync. They stay on this phone. Sign out anyway?'))return;logout()};
 }
