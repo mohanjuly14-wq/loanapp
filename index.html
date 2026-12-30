@@ -1834,7 +1834,8 @@ function xlHistBox(id,title,count,open,body){
   return `<details class="card xh" id="${id}" style="margin-top:12px" ${open?'open':''}><summary>${title}<i>${count} <span class="xar">&#9660;</span></i></summary>${body}</details>`;
 }
 function xlSetupHistoryCard(){
-  const H=S.xlHist||{},list=H.setup||[];
+  const H=S.xlHist||{},sel=S.imp.did||selId()||'D1';
+  const list=(H.setup||[]).filter(h=>h.district_id===sel);   // only the district chosen in "Target district for this workbook"
   const cards=list.map((h,i)=>{
     const newest=!list.slice(0,i).some(x=>x.district_id===h.district_id);
     const older=list.slice(i+1).find(x=>x.district_id===h.district_id);
@@ -1844,8 +1845,8 @@ function xlSetupHistoryCard(){
     ${tags?`<div class="xg">${tags}</div>`:''}
     <div class="lhr">${xhRow('Excel file',h.file_name?esc(h.file_name):'Not recorded')}${xhRow('First week',xhDay(h.week_date)+odd)}${h.routes>0?xhRow('Routes',fmtN(h.routes)):''}${h.customers>0?xhRow('Customers',fmtN(h.customers)+(h.open_loans>0?' ('+fmtN(h.open_loans)+' open)':'')):''}${h.outstanding>0?xhRow('Outstanding','Rs '+inr(h.outstanding)):''}${xhRow('Opening cash','Rs '+inr(h.opening_cash))}${xhRow('Done by',esc(h.loaded_by))}</div>
     ${h.backup_url?`<div class="xa">${xhBtn(h.backup_url,'Open backup copy')}</div>`:''}</div>`}).join('');
-  const body=cards||`<p class="sub" style="margin:8px 0 0">${H.loading||!H.did?'Loading…':(H.err?esc(H.err):'No set-up recorded yet.')}</p>`;
-  return xlHistBox('xh_setup','Set-up history',list.length,H.openSetup,body);
+  const body=cards||`<p class="sub" style="margin:8px 0 0">${H.loading||!H.did?'Loading…':(H.err?esc(H.err):'No set-up recorded yet for '+esc(xhDistName(sel))+'.')}</p>`;
+  return xlHistBox('xh_setup','Set-up history',esc(xhDistName(sel))+' · '+list.length,H.openSetup,body);
 }
 function xlLoadWeekHistoryCard(){
   const H=S.xlHist||{},list=H.week||[];
@@ -1974,7 +1975,7 @@ function impDone(){
 }
 function bindImport(){
   const m=S.imp;
-  const idist=$('#imp_dist');if(idist)idist.onchange=e=>{m.did=e.target.value};
+  const idist=$('#imp_dist');if(idist)idist.onchange=e=>{m.did=e.target.value;render()};
   const c=$('#imp_c');
   if(c){const f=$('#imp_f');c.onclick=()=>f.click();
     f.onchange=async()=>{const file=f.files[0];if(!file)return;
