@@ -375,6 +375,20 @@ body:has(.fsov) .net{display:none}
 #offmsg h3{margin:0 0 6px;font-size:17px;color:var(--bad)}
 .lkrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px dashed var(--bd)}
 .lkrow:last-child{border-bottom:0}
+.df{background:var(--card);border:1.5px solid #534AB7;border-radius:12px;margin-bottom:10px;overflow:hidden}
+.df .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;width:100%;text-align:left;background:none;border:0;cursor:pointer}
+.df .lab{font-size:11px;font-weight:700;color:var(--mut);letter-spacing:.04em}
+.df .nm{font-size:16px;font-weight:700}
+.df .arr{font-size:13px;color:#534AB7;flex:none;transition:transform .15s}
+.df.open .arr{transform:rotate(90deg)}
+.df .list{border-top:1px dashed var(--bd);padding:4px 6px 6px}
+.df .opt{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 8px;border-radius:9px;width:100%;text-align:left;background:none;border:0;cursor:pointer}
+.df .opt+.opt{border-top:.5px solid var(--bd)}
+.df .opt.cur{background:#EEEDFE;color:#1d2330}
+.df .opt.cur .sub{color:#6b7280}
+.df .opt b{font-size:15px}.df .opt .sub{margin:1px 0 0}
+.df .tick{color:#534AB7;font-weight:700;flex:none}
+.dfdim{opacity:.55;pointer-events:none}
 </style>
 </head>
 <body>
@@ -530,13 +544,13 @@ const qIds=()=>new Set(S.queue.filter(o=>!o.failed).map(o=>o.entry_id));
 
 /* ============ views ============ */
 /* ---- Back button: step back through screens instead of leaving the app ---- */
-const navKey=()=>JSON.stringify({o:S.home?(S.hs||'home'):null,d:S.home?null:S.dist,t:S.tab,h:S.hist?S.hist.loan_id:null,r:S.tab==='cash'?(S.cbRoute||'all'):null,u:S.tab==='more'?(S.sub||null):null,x:S.reord?1:0});
+const navKey=()=>JSON.stringify({o:S.home?(S.hs||'home'):null,d:S.home?null:S.dist,t:S.tab,h:S.hist?S.hist.loan_id:null,r:S.tab==='cash'?(S.cbRoute||'all'):null,u:S.tab==='more'?(S.sub||null):null,x:S.reord?1:0,q:S.qAll?1:0});
 /* Remember where the user is, so a refresh or reopening the app lands on the same screen (kept on this phone). */
 let placeLast='';
 function savePlace(){
   if(!S.user||!S.snap)return;
   const p={u:S.user.user_id,home:!!S.home,hs:S.hs||null,dist:S.dist||null,sel:S.sel||null,tab:S.tab||'collect',sub:S.sub||null,hist:S.hist?S.hist.loan_id:null,
-    cbRoute:S.cbRoute||null,route:S.route||null,weekSel:S.weekSel||null,dwk:S.dwk||null,filter:S.filter||'all',subFilter:S.subFilter||'all',sort:S.sort||null,upF:S.upF||null};
+    cbRoute:S.cbRoute||null,route:S.route||null,weekSel:S.weekSel||null,dwk:S.dwk||null,filter:S.filter||'all',subFilter:S.subFilter||'all',sort:S.sort||null,upF:S.upF||null,qAll:!!S.qAll};
   const j=JSON.stringify(p);if(j===placeLast)return;placeLast=j;
   try{kvSet('place',p).catch(()=>{})}catch(e){}
 }
@@ -551,6 +565,7 @@ function restorePlace(pl){
   if(pl.dist&&S.dist!==pl.dist){S.home=true;return}              // that district is gone or inactive: start at the dashboard
   if(pl.home){S.home=true;S.hs=['maint','cats','perms'].indexOf(pl.hs)>=0?pl.hs:null;return}
   S.home=false;S.hs=null;
+  S.qAll=!!pl.qAll&&pl.tab==='queue';
   S.tab=TABS_OK.indexOf(pl.tab)>=0?pl.tab:'collect';
   S.sub=(S.tab==='more'&&['order','excel','start'].indexOf(pl.sub)>=0)?pl.sub:null;
   S.hist=(pl.hist&&S.db.loans.some(l=>l.loan_id===pl.hist))?{loan_id:pl.hist,scroll:0}:null;
@@ -566,10 +581,10 @@ function navSync(){
 window.addEventListener('popstate',e=>{
   const st=e.state;
   if(!st||!st.k){ // reached the very first entry: stay on the Collect screen
-    S.hist=null;S.sub=null;S.reord=null;S.tab='collect';S.home=true;S.hs=null;navLast=navKey();try{history.replaceState({k:navLast,b:1},'')}catch(x){}render();return}
+    S.hist=null;S.sub=null;S.reord=null;S.qAll=false;S.tab='collect';S.home=true;S.hs=null;navLast=navKey();try{history.replaceState({k:navLast,b:1},'')}catch(x){}render();return}
   let o;try{o=JSON.parse(st.k)}catch(x){return}
-  if(o.o){S.home=true;S.hs=o.o==='home'?null:o.o;S.hist=null;S.reord=null;navLast=st.k;render();return}
-  S.home=false;S.hs=null;if(!o.x)S.reord=null;
+  if(o.o){S.home=true;S.hs=o.o==='home'?null:o.o;S.hist=null;S.reord=null;S.qAll=false;navLast=st.k;render();return}
+  S.home=false;S.hs=null;S.qAll=!!o.q;if(!o.x)S.reord=null;
   if(o.d&&o.d!==S.dist)switchDist(o.d,true);
   S.tab=o.t||'collect';S.sub=o.u||null;S.hist=o.h?{loan_id:o.h,scroll:0}:null;if(o.r)S.cbRoute=o.r;
   navLast=st.k;render();
@@ -586,6 +601,7 @@ function render(){
   const closed=wk&&wk.status==='closed';
   const pend=S.queue.filter(o=>!o.failed).length, fail=S.queue.filter(o=>o.failed).length;
   if(S.home){a.innerHTML=dashboardView()+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindDashboard();scrollHints();return}
+  if(S.qAll&&S.tab==='queue'){a.innerHTML=queuePage()+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindQueue();return}
   if(S.reord&&S.tab==='collect'&&!S.hist){a.innerHTML=reorderPage()+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindReorder();return}
   if(S.tab==='more'&&S.sub==='order'&&!S.hist){a.innerHTML=orderPage()+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindOrder();return}
   if(S.tab==='more'&&S.sub==='start'&&!S.hist){a.innerHTML=startWeekPage()+(S.toast?`<div class="toast">${esc(S.toast)}</div>`:'');bindStartWeek();return}
@@ -609,7 +625,7 @@ function render(){
    <button data-t="updated" class="${isUp?'on up':''}">${ic('clock','#854F0B',20)}Updated</button>
    <button data-t="queue" class="${isQ?'on up':''}">${ic('sync','#3B6D11',20)}Queue${pend+fail?' ('+(pend+fail)+')':''}</button>
   </nav></div>${S.toast?`<div class="toast">${esc(S.toast)}</div>`:''}`;
-  a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;S.sub=null;const hb=$('#hb5');if(hb)hb.scrollLeft=0;render()});
+  a.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.qAll=false;S.tab=b.dataset.t;S.sub=null;const hb=$('#hb5');if(hb)hb.scrollLeft=0;render()});
   const gh=$('#gohome');if(gh)gh.onclick=goHome;
   const wp=$('#wkpick');if(wp)wp.onclick=weekPicker;
   if(S.tab==='collect')bindCollect(closed);
@@ -1449,7 +1465,21 @@ function orderPage(){
   const sn=S.snap;
   const oicon=`<span style="width:42px;height:42px;border-radius:13px;background:#EEEDFE;display:flex;align-items:center;justify-content:center;flex:none"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4v16M8 4L5 7M8 4l3 3M16 20V4M16 20l-3-3M16 20l3-3"/></svg></span>`;
   const head=`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${oicon}<div><h1>Route order</h1><p class="sub">${esc(sn.district||'')} · ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div></div></div></header>`;
-  return head+`<main>${orderCard()}</main><nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="ohome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
+  return head+`<main>${distField()}<div class="${S.ordDistOpen?'dfdim':''}">${orderCard()}</div></main><nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="ohome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
+}
+/* expandable District field at the top of Route order */
+function distField(){
+  const sn=S.snap,open=!!S.ordDistOpen,ds=S.dash||[];
+  const cur=ds.find(d=>d.district_id===sn.district_id),n=cur?cur.routes:sn.routes.length;
+  const top=`<button class="top" id="df_t" aria-expanded="${open}"><span><span class="lab">DISTRICT</span><br><span class="nm">${esc(sn.district||'')}</span><br><span class="sub" style="margin:0">${n} route${n===1?'':'s'} · tap to change district</span></span><span class="arr">&#9654;</span></button>`;
+  const list=open?`<div class="list">${ds.map(d=>{const on=d.district_id===sn.district_id;return`<button class="opt${on?' cur':''}" data-df="${esc(d.district_id)}"><span><b>${esc(d.name)}</b><br><span class="sub">${d.routes} route${d.routes===1?'':'s'}${d.category?' · '+esc(d.category):''}</span></span>${on?'<span class="tick">&#10003;</span>':''}</button>`}).join('')}</div>`:'';
+  return`<div class="df${open?' open':''}">${top}${list}</div>`;
+}
+/* true when the order on screen was moved and not saved */
+function ordUnsaved(){
+  const sn=S.snap,d=S.ordDraft;if(!d)return false;
+  const cur=d.week>sn.week_date?routesFor_(S.db,d.week,sn.district_id).filter(r=>isOn_(r.active)).map(r=>r.route_id):sn.routes.map(r=>r.route_id);
+  return d.ids.join()!==cur.join();
 }
 function orderCard(){
   const sn=S.snap,cb=sn.cashbook,wk=sn.weeks.find(w=>w.week_date===sn.week_date);
@@ -1529,6 +1559,16 @@ function bindStartWeek(){
 }
 function bindOrder(){
   const oh=$('#ohome');if(oh)oh.onclick=goHome;
+  const dt=$('#df_t');if(dt)dt.onclick=()=>{S.ordDistOpen=!S.ordDistOpen;render()};
+  document.querySelectorAll('[data-df]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.df;
+    if(id===S.snap.district_id){S.ordDistOpen=false;render();return}
+    const go=()=>{switchDist(id,true);S.sub='order';S.sel=id;S.ordWeek=null;S.ordDraft=null;S.ordDistOpen=false;render();window.scrollTo(0,0)};
+    if(!ordUnsaved()){go();return}
+    const m=document.createElement('div');m.className='modal';
+    m.innerHTML=`<div class="sheet"><h1 style="font-size:17px">Discard the unsaved order?</h1><p class="sub">You moved routes in ${esc(S.snap.district||'this district')} and did not save. Changing district drops that change.</p><button id="dfm_x" style="width:100%;margin-top:12px">Stay</button><button class="pri" id="dfm_y" style="width:100%;margin-top:8px">Discard and change</button></div>`;
+    document.body.appendChild(m);$('#dfm_x').onclick=()=>m.remove();$('#dfm_y').onclick=()=>{m.remove();go()};
+  });
   const os=$('#ostart');if(os)os.onclick=()=>{S.sub='start';render();window.scrollTo(0,0)};
   document.querySelectorAll('[data-up],[data-dn]').forEach(b=>b.onclick=()=>{
     const ids=S.ordDraft.ids,i=Number(b.dataset.up!==undefined?b.dataset.up:b.dataset.dn),j=b.dataset.up!==undefined?i-1:i+1;
@@ -2182,12 +2222,12 @@ function viewWeek(id){
   return (pw&&dates.has(pw))?pw:(d.week_date&&dates.has(d.week_date)?d.week_date:[...dates].sort().pop()||'');
 }
 const DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-function enterDist(id,tab){switchDist(id,true);const pw=pickedWeek(id);if(pw&&(pw!==S.weekSel||!S.snap||S.snap.week_date!==pw)){S.weekSel=pw;rebuild()}S.home=false;S.hs=null;S.tab=tab||'collect';S.sub=null;render();window.scrollTo(0,0)}
+function enterDist(id,tab){switchDist(id,true);const pw=pickedWeek(id);if(pw&&(pw!==S.weekSel||!S.snap||S.snap.week_date!==pw)){S.weekSel=pw;rebuild()}S.home=false;S.hs=null;S.qAll=false;S.tab=tab||'collect';S.sub=null;render();window.scrollTo(0,0)}
 function goHome(){
   if(S.dist&&S.weekSel){
     S.dwk=S.dwk||{};const dd=(S.dash||[]).find(x=>x.district_id===S.dist);if(dd)S.dwk[S.dist]={wk:S.weekSel,cur:dd.week_date};
   }
-  S.home=true;S.hs=null;S.hist=null;S.sub=null;S.reord=null;render();window.scrollTo(0,0);
+  S.home=true;S.hs=null;S.hist=null;S.sub=null;S.reord=null;S.qAll=false;S.ordDistOpen=false;render();window.scrollTo(0,0);
 }
 /* the district shown on the dashboard: always one (the first by default). Districts are never combined. */
 function selId(){
@@ -2380,7 +2420,7 @@ function bindDashboard(){
     }
   });
   const ab=$('#wk_add_btn');if(ab)ab.onclick=()=>{const id=selId();if(!id)return;switchDist(id,true);S.home=false;S.hs=null;S.tab='more';S.sub='start';render();window.scrollTo(0,0)};
-  document.querySelectorAll('[data-go="queue"]').forEach(b=>b.onclick=()=>enterDist(selId()||(S.dash[0]&&S.dash[0].district_id),'queue'));
+  document.querySelectorAll('[data-go="queue"]').forEach(b=>b.onclick=()=>{S.qAll=true;S.tab='queue';S.home=false;S.hs=null;S.hist=null;S.sub=null;render();window.scrollTo(0,0)});
   const rf=$('#rfs');if(rf)rf.onclick=()=>syncNow(true);
   const go=(title,fn)=>{const id=selId();if(id)fn(id);else pickDist(title,fn)};
   document.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{
