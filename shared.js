@@ -817,6 +817,26 @@ function applyOp_(db, op, user, at) {
     if (!c) throw new Error('Unknown category');
     c.active = 'FALSE';
     fx.push({ t: 'rowEdit', tab: 'Categories', key: 'cat_id', id: c.cat_id, vals: { active: 'FALSE' } });
+  } else if (type === 'categoryEdit') {
+    /* Admin edits a category: its name and its min / max amount (blank = no limit). The amount rule itself is checked on the phone only. */
+    if (user.role !== 'admin') throw new Error('Only admin can edit an expense category');
+    const c = (db.categories || []).filter(function (x) { return x.cat_id === op.cat_id; })[0];
+    if (!c) throw new Error('Unknown category');
+    const name = String(op.name == null ? c.name : op.name).trim().slice(0, 40);
+    if (!name) throw new Error('Category name needed');
+    if (db.categories.some(function (x) { return x !== c && x.name.toLowerCase() === name.toLowerCase(); })) throw new Error('That category already exists');
+    const lim = function (v, label) {
+      if (v === undefined || v === null || String(v).trim() === '') return null;
+      const n = Number(v);
+      if (!isFinite(n) || n < 0) throw new Error(label + ' must be a number, 0 or more');
+      return n;
+    };
+    const mn = lim(op.min, 'Minimum'), mx = lim(op.max, 'Maximum');
+    if (mn !== null && mx !== null && mx < mn) throw new Error('Maximum cannot be lower than minimum');
+    c.name = name; c.min_amount = mn; c.max_amount = mx;
+    fx.push({ t: 'rowEdit', tab: 'Categories', key: 'cat_id', id: c.cat_id, vals: { name: name, min_amount: mn === null ? '' : mn, max_amount: mx === null ? '' : mx } });
+
+
 
   } else if (type === 'loanLink') {
     if (!canStaff_(db, user, 'staff_link_accounts')) throw new Error('Linking accounts is disabled for staff');

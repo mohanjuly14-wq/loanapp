@@ -340,6 +340,13 @@ table.m tr.sm td{color:var(--mut);font-size:11px}
 .xe button.delo{border-color:#b3261e;background:#b3261e;color:#fff}
 .xe .cf{margin-top:10px;background:rgba(226,75,74,.12);border:1px solid #E24B4A;border-radius:10px;padding:10px;font-size:13.5px}
 .xe .cf b{display:block;margin-bottom:8px}.xe .cf .bt{margin-top:0}
+.xlm{color:var(--bad);font-size:13px;margin-top:4px}.xlm:empty{display:none}
+.xbx input.lim,.xe input.lim{border-color:var(--bad)}
+.crng{display:inline-block;margin-top:3px;font-size:12px;padding:2px 8px;border-radius:10px;background:#EEEDFE;color:#3C3489}.crng.no{background:var(--bg);color:var(--mut)}
+.ced{margin:6px 0 8px;background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:10px}
+.ced label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 2px}.ced input{width:100%;box-sizing:border-box}
+.ced .two{display:flex;gap:8px;margin-top:8px}.ced .two>div{flex:1;min-width:0}
+.ced .bt{display:flex;gap:8px;margin-top:8px}.ced .bt button{flex:1}
 .tk{display:flex;gap:10px;align-items:center;border:1.5px solid var(--k,#185FA5);border-radius:10px;padding:9px 10px;margin:6px 0 4px;background:var(--bg);cursor:pointer}
 .tk .bx{width:20px;height:20px;border:2px solid var(--k,#185FA5);border-radius:5px;background:var(--card);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;line-height:1}
 .tk.on .bx{background:var(--k,#185FA5)}
@@ -394,7 +401,7 @@ body:has(.fsov) .net{display:none}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=52"></script>
+<script src="shared.js?v=53"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -1284,7 +1291,8 @@ function xrowsHtml(){
   const cs=activeCats();
   return xrowsFor().map((r,i)=>`<div class="xbx" data-xi="${i}">${xrowsFor().length>1?`<button type="button" class="xrm" data-xrm="${i}">&times;</button>`:''}
   <select data-xc="${i}"><option value="">Choose expense</option>${cs.map(c=>`<option value="${esc(c.name)}"${r.c===c.name?' selected':''}>${esc(c.name)}</option>`).join('')}</select>
-  <input class="amt" data-xa="${i}" inputmode="numeric" placeholder="Amount" value="${esc(r.a)}">
+  <input class="amt${catMsg(r.c,r.a)?' lim':''}" data-xa="${i}" inputmode="numeric" placeholder="Amount" value="${esc(r.a)}">
+  <div class="xlm" data-xm="${i}">${esc(catMsg(r.c,r.a))}</div>
   ${r.c?`<input data-xn="${i}" placeholder="Description" value="${esc(r.n)}">`:''}</div>`).join('');
 }
 function xlistHtml(l,closed){
@@ -1298,7 +1306,8 @@ function xlistHtml(l,closed){
       const cs=activeCats().map(c=>c.name);if(x.category&&cs.indexOf(x.category)<0)cs.push(x.category);
       return`<div class="xe"><div class="hd">Editing: ${esc(x.category||'Expense')} · ${inr(x.amount)}</div>
       <select id="xe_c"><option value="">Choose expense</option>${cs.map(c=>`<option value="${esc(c)}"${x.category===c?' selected':''}>${esc(c)}</option>`).join('')}</select>
-      <input id="xe_a" inputmode="numeric" placeholder="Amount" value="${esc(String(x.amount))}">
+      <input id="xe_a" class="${catMsg(x.category,x.amount)?'lim':''}" inputmode="numeric" placeholder="Amount" value="${esc(String(x.amount))}">
+      <div class="xlm" id="xe_lm">${esc(catMsg(x.category,x.amount))}</div>
       <input id="xe_n" placeholder="Description" value="${esc(x.note||'')}">
       ${S.xdel===x.entry_id?`<div class="cf"><b>Delete ${esc(x.category||'Expense')} · ${inr(x.amount)}?</b><div class="bt"><button type="button" id="xe_dn">No, keep it</button><button type="button" class="delo" id="xe_dy">Yes, delete</button></div></div>`
       :`<div class="bt"><button type="button" id="xe_x">Cancel</button><button type="button" class="pri" id="xe_s">Save</button></div><button type="button" class="del dl" id="xe_d">Delete expense</button>`}</div>`;
@@ -1312,7 +1321,7 @@ function cbRoute(cb,closed){
   const tab=m==='upi'?'UPI':'cash';
   return`<div class="lg">${ledger(v,esc(l.name)+' · cash book',fmtDate(cb.week_date),netLbl,true)}</div>
   <div class="lg"><div class="sec"><span>Expenses · ${esc(l.name)}</span><span>${m==='upi'?'UPI':m==='cash'?'Cash':'Total'}</span></div>${xlistHtml(l,closed)}
-  ${closed?'':`${xrowsHtml()}<button type="button" class="xadd" id="x_add">+ Add expense</button><button type="button" class="pri xadd" id="x_s">Save expenses (${tab})</button>`}</div>`;
+  ${closed?'':`${xrowsHtml()}<button type="button" class="xadd" id="x_add">+ Add expense</button><button type="button" class="pri xadd" id="x_s">Save expenses (${tab})</button><div class="xlm" id="x_lm" style="text-align:center"></div>`}</div>`;
 }
 function bindCash(closed){
   const fsb=$('#cb_fs');if(fsb)fsb.onclick=openCbFull;
@@ -1342,9 +1351,13 @@ function bindCash(closed){
       const c=$('#xe_c').value,a=$('#xe_a').value.replace(/[^0-9.]/g,''),n=$('#xe_n').value;
       if(!c){toast('Choose the expense');return}
       if(!(Number(a)>0)){toast('Enter an amount');return}
+      const lm=catMsg(c,a);if(lm){$('#xe_lm').textContent=lm;$('#xe_a').classList.add('lim');return}
       if(await tryOp({type:'expenseEdit',target_entry_id:S.xedit,amount:Number(a),note:n,category:c},'Expense updated')){S.xedit=null;render()}};
     document.querySelectorAll('[data-xc]').forEach(e=>e.onchange=()=>{rows[+e.dataset.xc].c=e.value;render()});
-    document.querySelectorAll('[data-xa]').forEach(e=>e.oninput=()=>{rows[+e.dataset.xa].a=e.value});
+    document.querySelectorAll('[data-xa]').forEach(e=>e.oninput=()=>{const i=+e.dataset.xa;rows[i].a=e.value;const lm=catMsg(rows[i].c,e.value),b=document.querySelector('[data-xm="'+i+'"]');if(b)b.textContent=lm;e.classList.toggle('lim',!!lm);const xl=$('#x_lm');if(xl&&rows.every(r=>!catMsg(r.c,r.a)))xl.textContent=''});
+    const xea=$('#xe_a'),xec2=$('#xe_c');
+    const xeChk=()=>{const lm=catMsg($('#xe_c').value,$('#xe_a').value.replace(/[^0-9.]/g,''));$('#xe_lm').textContent=lm;$('#xe_a').classList.toggle('lim',!!lm)};
+    if(xea)xea.oninput=xeChk;if(xec2)xec2.onchange=xeChk;
     document.querySelectorAll('[data-xn]').forEach(e=>e.oninput=()=>{rows[+e.dataset.xn].n=e.value});
     document.querySelectorAll('[data-xrm]').forEach(e=>e.onclick=()=>{rows.splice(+e.dataset.xrm,1);render()});
     const xa=$('#x_add');if(xa)xa.onclick=()=>{rows.push({c:'',a:'',n:''});render()};
@@ -1352,6 +1365,7 @@ function bindCash(closed){
       const todo=rows.filter(r=>r.c||r.a!=='');
       if(!todo.length){toast('Choose an expense and enter an amount');return}
       for(const r of todo){if(!r.c){toast('Choose the expense');return}if(!(Number(r.a)>0)){toast('Enter an amount for '+r.c);return}}
+      if(todo.some(r=>catMsg(r.c,r.a))){$('#x_lm').textContent='Fix the amounts shown in red.';return}
       const mode=S.cbMode==='upi'?'upi':'cash';let ok=0;
       for(const r of todo){if(await tryOp({type:'expense',route_id:S.cbRoute,amount:Number(r.a),note:r.n||'',mode,category:r.c},'Saved'))ok++;else break}
       if(ok===todo.length){S.xr[S.cbRoute]=[];toast(ok+' expense'+(ok>1?'s':'')+' saved');render()}else{S.xr[S.cbRoute]=todo.slice(ok);render()}};
@@ -1378,6 +1392,7 @@ function opLabel(o){
     case 'routeEdit':return['Change route',o.name||(o.active===false?'made inactive':'made active')];
     case 'categoryAdd':return['Add expense category',o.name];
     case 'categoryRemove':return['Remove expense category',''];
+    case 'categoryEdit':return['Edit expense category',o.name||''];
     case 'reverse':return['Undo payment',''];
     case 'loanStatus':return[(o.status==='closed'?'Close':'Reopen')+' loan · '+nm(o.loan_id),''];
     case 'routeCash':return['Cash in hand · '+((S.db&&S.db.routes.find(r=>r.route_id===o.route_id)||{}).name||o.route_id),inr(o.amount)];
@@ -1393,7 +1408,7 @@ function opLabel(o){
   }return[o.type,''];
 }
 /* ---- queue: one common list for all districts ---- */
-const QG=['districtAdd','districtEdit','categoryAdd','categoryRemove'];
+const QG=['districtAdd','districtEdit','categoryAdd','categoryRemove','categoryEdit'];
 function opDist(o){
   const db=S.db;let rid=o.route_id;
   if(db){
@@ -2480,6 +2495,19 @@ function bindPerms(){
 
 /* ============ expense categories (one list for all districts) ============ */
 const activeCats=()=>((S.db&&S.db.categories)||[]).filter(c=>isOn_(c.active));
+/* min / max amount of an expense category (blank = no limit). The warning is shown on the phone only; the server does not check expense amounts. */
+function catMsg(name,amt){
+  const c=name&&activeCats().find(x=>x.name===name),a=Number(amt);
+  if(!c||!(a>0))return'';
+  if(c.max_amount!=null&&a>c.max_amount)return name+': maximum Rs '+inr(c.max_amount);
+  if(c.min_amount!=null&&a<c.min_amount)return name+': minimum Rs '+inr(c.min_amount);
+  return'';
+}
+function catRange(c){
+  const a=c.min_amount,b=c.max_amount;
+  if(a==null&&b==null)return'<span class="crng no">no limit</span>';
+  return`<span class="crng">${a!=null&&b!=null?'Rs '+inr(a)+' to '+inr(b):a!=null?'min Rs '+inr(a):'max Rs '+inr(b)}</span>`;
+}
 function catChips(){
   const cs=activeCats();
   if(!cs.length)return`<p class="sub" style="margin:6px 0">${S.user.role==='admin'?'No categories yet. Add them from the dashboard (Expenses &gt; Categories).':'No categories yet.'}</p>`;
@@ -2490,8 +2518,14 @@ function catsView(){
   const cs=activeCats(),admin=S.user.role==='admin';
   const cicon=`<span style="width:42px;height:42px;border-radius:13px;background:#FAECE7;display:flex;align-items:center;justify-content:center;flex:none">${ic('exp','#993C1D',26)}</span>`;
   return`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${cicon}<div><h1>Expense categories</h1><p class="sub">One list for all districts · ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div></div></div></header><main>
-  ${admin?`<div class="card"><div class="row"><input id="c_n" placeholder="New category, e.g. Petrol" style="flex:1"><button class="pri" id="c_a">Add</button></div><div class="err" id="c_e"></div></div>`:'<p class="sub" style="margin:0 2px 8px">Only admin can add or remove categories.</p>'}
-  ${cs.length?`<div class="card" style="padding:2px 12px">${cs.map(c=>`<div class="row" style="padding:9px 0;border-bottom:.5px solid var(--bd)"><b>${esc(c.name)}</b>${admin?`<button class="sm" data-rm="${esc(c.cat_id)}">Remove</button>`:''}</div>`).join('')}</div>`:'<div class="empty">No categories yet.</div>'}
+  ${admin?`<div class="card"><div class="row"><input id="c_n" placeholder="New category, e.g. Petrol" style="flex:1"><button class="pri" id="c_a">Add</button></div><div class="err" id="c_e"></div></div>`:'<p class="sub" style="margin:0 2px 8px">Only admin can add, edit or remove categories.</p>'}
+  ${cs.length?`<div class="card" style="padding:2px 12px">${cs.map(c=>{const ed=admin&&S.cedit===c.cat_id;
+    const mm=v=>v==null?'':String(v);
+    return`<div style="padding:9px 0;border-bottom:.5px solid var(--bd)"><div class="row"><div style="min-width:0"><b>${esc(c.name)}</b><br>${catRange(c)}</div>${admin?`<span style="flex:none;white-space:nowrap"><button class="sm" data-ce="${esc(c.cat_id)}"${ed?' style="background:#EEEDFE"':''}>Edit</button> <button class="sm" data-rm="${esc(c.cat_id)}">Remove</button></span>`:''}</div>
+    ${ed?`<div class="ced"><label for="ce_n">Name</label><input id="ce_n" maxlength="40" value="${esc(c.name)}">
+    <div class="two"><div><label for="ce_min">Minimum (Rs)</label><input id="ce_min" inputmode="decimal" value="${esc(mm(c.min_amount))}"></div><div><label for="ce_max">Maximum (Rs)</label><input id="ce_max" inputmode="decimal" value="${esc(mm(c.max_amount))}"></div></div>
+    <div class="err" id="ce_e"></div><p class="sub" style="margin:0">Leave a box blank for no limit.</p>
+    <div class="bt"><button id="ce_x">Cancel</button><button class="pri" id="ce_s">Save</button></div></div>`:''}</div>`}).join('')}</div>`:'<div class="empty">No categories yet.</div>'}
   <p class="sub" style="margin:6px 2px 12px">Removing hides a category from new expenses. Old expenses keep theirs.</p></main><nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="mback" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
 }
 
@@ -2594,7 +2628,7 @@ function askText(title,label,val,okLabel){
   });
 }
 function bindMaint(){
-  const back=$('#mback');if(back)back.onclick=()=>{S.hs=null;render();window.scrollTo(0,0)};
+  const back=$('#mback');if(back)back.onclick=()=>{S.hs=null;S.cedit=null;render();window.scrollTo(0,0)};
   const xg=$('#x_go');if(xg)xg.onclick=()=>{const id=selId();if(!id)return;switchDist(id,true);S.home=false;S.hs=null;S.tab='cash';S.cbRoute=(S.snap.cashbook&&S.snap.cashbook.lines[0])?S.snap.cashbook.lines[0].route_id:'all';render();window.scrollTo(0,0)};
   const db=S.db||{};
   const addDist=async()=>{const r=await askDistrict('Add District','','Weekly - Sunday','Add');if(r)await tryOp({type:'districtAdd',name:r.name,category:r.category},'District added')};
@@ -2618,6 +2652,20 @@ function bindMaint(){
   const ca=$('#c_a');if(ca)ca.onclick=async()=>{const v=$('#c_n').value.trim();if(!v){$('#c_e').textContent='Enter a category name';return}
     if(await tryOp({type:'categoryAdd',name:v},'Category added'))S.hs='cats';else $('#c_e').textContent=S.toast};
   document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this category from new expenses?'))return;await tryOp({type:'categoryRemove',cat_id:b.dataset.rm},'Category removed')});
+  document.querySelectorAll('[data-ce]').forEach(b=>b.onclick=()=>{S.cedit=S.cedit===b.dataset.ce?null:b.dataset.ce;render()});
+  const cex=$('#ce_x');if(cex)cex.onclick=()=>{S.cedit=null;render()};
+  const ces=$('#ce_s');if(ces)ces.onclick=async()=>{
+    const c=((S.db&&S.db.categories)||[]).find(x=>x.cat_id===S.cedit),err=t=>{$('#ce_e').textContent=t};
+    if(!c)return;
+    const name=$('#ce_n').value.trim(),mn=$('#ce_min').value.trim(),mx=$('#ce_max').value.trim(),isNum=v=>/^\d+(\.\d+)?$/.test(v);
+    if(!name){err('Enter a category name');return}
+    if(mn!==''&&!isNum(mn)){err('Minimum must be a number');return}
+    if(mx!==''&&!isNum(mx)){err('Maximum must be a number');return}
+    if(mn!==''&&mx!==''&&Number(mx)<Number(mn)){err('Maximum cannot be lower than minimum.');return}
+    const nmn=mn===''?null:Number(mn),nmx=mx===''?null:Number(mx);
+    if(name===c.name&&nmn===(c.min_amount==null?null:c.min_amount)&&nmx===(c.max_amount==null?null:c.max_amount)){S.cedit=null;render();return}
+    const prev=S.cedit;S.cedit=null;
+    if(!await tryOp({type:'categoryEdit',cat_id:c.cat_id,name:name,min:nmn,max:nmx},'Category saved')){S.cedit=prev;err(S.toast)}};
 }
 
 /* ============ lock cover, offline PIN check, online/offline button ============
