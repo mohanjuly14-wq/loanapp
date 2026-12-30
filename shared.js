@@ -11,6 +11,8 @@ function weeksElapsed_(week, start) {
 /* ---- districts: every route, week and route order belongs to a district. Old rows without one are District 1 (D1). ---- */
 function isOn_(v) { return String(v == null ? '' : v).toLowerCase() !== 'false' && String(v == null ? '' : v) !== '0'; }
 function isInactive_(l) { return String(l && l.inactive == null ? '' : l.inactive).toLowerCase() === 'true'; }
+/** WhatsApp service switch on a loan row: blank = off (every existing customer starts off). */
+function waOn_(l) { return String(l && l.wa_on == null ? '' : l.wa_on).toLowerCase() === 'true'; }
 function isAcc_(x) { return String(x && x.accounted == null ? '' : x.accounted).toLowerCase() === 'true'; }   // loan amount and charge already in the books: left out of the cash book
 function canStaff_(db, user, permKey) {
   if (user && user.role === 'admin') return true;
@@ -837,6 +839,29 @@ function applyOp_(db, op, user, at) {
     fx.push({ t: 'rowEdit', tab: 'Categories', key: 'cat_id', id: c.cat_id, vals: { name: name, min_amount: mn === null ? '' : mn, max_amount: mx === null ? '' : mx } });
 
 
+
+  } else if (type === 'waSet' || type === 'waBulk') {
+    /* WhatsApp service on or off. Admin only. The flag is stored on each loan row; one customer = the loan and all its linked loans together. */
+    if (user.role !== 'admin') throw new Error('Only admin can change the WhatsApp service');
+    const on = op.on === true || op.on === 'true' || op.on === 1;
+    const nums = {};
+    const mark = function (l) { if (waOn_(l) !== on) { l.wa_on = on ? 'TRUE' : ''; nums[l.loan_id] = l.wa_on; } };
+    if (type === 'waSet') {
+      const l0 = loanOf(op.loan_id);
+      if (!l0) throw new Error('Loan not found');
+      const grp = [l0].concat(linkedLoans_(db, l0.loan_id).map(function (x) { return loanOf(x.loan_id); }).filter(Boolean));
+      if (on && !grp.some(function (l) { return phonesOf_(l).length; })) throw new Error('Add a phone number first');
+      grp.forEach(mark);
+    } else {
+      // off: every loan. on: every customer that has a phone (a loan without its own phone goes with its linked loans, so the customer is switched as one)
+      (db.loans || []).slice().forEach(function (l) {
+        if (!on) { mark(l); return; }
+        if (!phonesOf_(l).length) return;
+        mark(l);
+        linkedLoans_(db, l.loan_id).forEach(function (x) { const y = loanOf(x.loan_id); if (y) mark(y); });
+      });
+    }
+    if (Object.keys(nums).length) fx.push({ t: 'loanWa', nums: nums });
 
   } else if (type === 'loanLink') {
     if (!canStaff_(db, user, 'staff_link_accounts')) throw new Error('Linking accounts is disabled for staff');
