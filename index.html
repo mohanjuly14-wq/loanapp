@@ -447,6 +447,13 @@ body:has(.fsov) .net{display:none}
 .wc-link{background:none;border:0;padding:0;color:var(--pri);font-size:12px;text-decoration:underline;margin:0 0 8px;display:inline-block}
 .wc-res{font-size:12px;margin:6px 0 0}.wc-res.bad{color:var(--bad);font-weight:600}.wc-res.ok{color:var(--ok);font-weight:600}
 .wc-back{width:100%;margin-top:8px;padding:12px 0;font-size:14px;font-weight:600;background:#E1F5EE;color:#085041;border:1.5px solid #0F6E56;border-radius:14px}
+/* Route-local link marker; a light inner edge keeps the same purple readable in dark mode. */
+.loan-linked{border-left:3px solid #534AB7!important}
+.loan-edit{margin-top:4px;padding:3px 8px;font-size:11px}
+.ro-block{display:flow-root;transition:transform .12s}
+.ro-block.dragging{position:relative;z-index:10;opacity:.85;transition:none}
+.ro.closed{opacity:.72}
+@media(prefers-color-scheme:dark){.loan-linked{box-shadow:inset 1px 0 #b5aff3}.loan-linked.closed,.ro.closed{background:var(--card)}}
 </style>
 </head>
 <body>
@@ -743,6 +750,24 @@ function loanDots(l, curWeek){
   return`<div class="dots-row"><div class="dots-strip">${dots.join('')}</div><span class="dots-stat"${statCls}>${paidN} / ${elapsed} paid</span></div>`;
 }
 
+/* Display-only connected groups, limited to loans already visible in this route/week.
+   Build before filters so hiding the earliest member does not move the group's slot.
+   Saved sort values, snapshot objects and server operations are never changed here. */
+function routeLoanGroups(loans,links=new Map()){
+  const by=new Map(loans.map(l=>[l.loan_id,l])),parent=new Map(loans.map(l=>[l.loan_id,l.loan_id]));
+  const root=id=>{let r=id;while(parent.get(r)!==r)r=parent.get(r);while(id!==r){const next=parent.get(id);parent.set(id,r);id=next}return r};
+  loans.forEach(l=>{
+    if(!links.has(l.loan_id))links.set(l.loan_id,linkedLoans_(S.db,l.loan_id));
+    links.get(l.loan_id).forEach(other=>{
+      const member=by.get(other.loan_id);
+      if(member&&member.route_id===l.route_id)parent.set(root(member.loan_id),root(l.loan_id));
+    });
+  });
+  const groups=new Map();
+  loans.forEach(l=>{const k=root(l.loan_id);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(l)});
+  return [...groups.values()].map(g=>g.sort((a,b)=>(a.status==='closed'?0:1)-(b.status==='closed'?0:1)
+    ||String(a.start_date||'').localeCompare(String(b.start_date||''))||String(a.loan_id).localeCompare(String(b.loan_id))));
+}
 function collectView(closed){
   const sn=S.snap;if(!sn.routes.length)return'<div class="empty">No routes yet.</div>';
   if(!S.route||(S.route!=='all'&&!sn.routes.some(r=>r.route_id===S.route)))S.route=sn.routes[0].route_id;
@@ -817,21 +842,32 @@ function collectView(closed){
     if(sf==='m4')list=list.filter(missed4);
   }
   if(S.filter==='in')list=list.filter(l=>l.inactive);
+  const visibleIds=new Set(list.map(l=>l.loan_id)),routeLinks=new Map(),linkedIds=new Set();
+  if(!q)list=inRoute.slice(); // group against the full route, then remove filtered members
   const byName=(x,y)=>String(x.customer).localeCompare(String(y.customer),'en',{sensitivity:'base'});
   if(sortKey==='route'){/* the list already comes in the saved customer order (Excel order unless changed on the Reorder page); under All, route by route */if(allR)list.sort((x,y)=>(rIdx[x.route_id]-rIdx[y.route_id])||0)}
   else if(sortKey==='name')list.sort(byName);
   else if(sortKey==='bal')list.sort((x,y)=>y.balance-x.balance||byName(x,y));
   else if(sortKey==='wk')list.sort((x,y)=>y.weekly_amt-x.weekly_amt||byName(x,y));
   else if(sortKey==='np'){const r=l=>l.inactive?2:l.entries.length?1:0;list.sort((x,y)=>r(x)-r(y)||byName(x,y))}
-  list=list.filter(l=>!l.inactive).concat(list.filter(l=>l.inactive)); // inactive customers always go to the end
+  if(q){
+    list=list.filter(l=>!l.inactive).concat(list.filter(l=>l.inactive)); // search stays flat and unchanged
+  }else{
+    let groups=routeLoanGroups(list,routeLinks);
+    // Mixed groups follow their active members; only wholly inactive groups go last.
+    groups=groups.filter(g=>g.some(l=>!l.inactive)).concat(groups.filter(g=>g.every(l=>l.inactive)));
+    groups.forEach(g=>{if(g.length>1)g.forEach(l=>linkedIds.add(l.loan_id))});
+    list=groups.flat().filter(l=>visibleIds.has(l.loan_id));
+  }
   const waiting=qIds();
   const canUndo=canStaff_(S.db,S.user,'staff_undo_payment');
+  const editEntry=l=>canStaff_(S.db,S.user,'staff_edit_customer')?`<button type="button" class="sm loan-edit" data-edit="${esc(l.loan_id)}">Edit</button>`:'';
 
   const linkedMap={};
   inRoute.forEach(l=>{
     if(!linkedMap[l.loan_id]){
       try{
-        const lnk=linkedLoans_(S.db,l.loan_id);
+        const lnk=routeLinks.get(l.loan_id)||linkedLoans_(S.db,l.loan_id);
         const openLnk=lnk.filter(x=>x.status==='open');
         linkedMap[l.loan_id]={count:(l.status==='open'?1:0)+openLnk.length,totalBal:(l.status==='open'?l.balance:0)+openLnk.reduce((sum,x)=>sum+x.balance,0)};
       }catch(e){
@@ -864,7 +900,7 @@ function collectView(closed){
       subLeft=agentTxt?agentTxt+' · weekly '+inr(l.weekly_amt)+totalOwed:'weekly '+inr(l.weekly_amt)+totalOwed;
       rightChip=`<span class="chip" style="white-space:nowrap">Bal ${inr(l.balance)}</span>`;
     }
-    return`<div class="lrow ${l.inactive?'inact':''} ${isClosed?'closed':''}" data-h="${l.loan_id}"><div style="flex:1;min-width:0"><p class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${isClosed?'<span class="chip closed" style="background:#E2E6EA;color:#495057;font-size:10px;margin-right:4px">CLOSED</span>':''}${esc(l.customer)}${acctBadge}</p><p class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${subLeft}</p></div><div style="text-align:right;flex:none;margin-left:8px">${rightChip}<p class="sub" style="margin:3px 0 0;text-align:right;white-space:nowrap">${wkTxt}</p></div><span class="lar">&rsaquo;</span></div>`}).join(''):'';
+    return`<div class="lrow ${linkedIds.has(l.loan_id)?'loan-linked':''} ${l.inactive?'inact':''} ${isClosed?'closed':''}" data-h="${l.loan_id}"><div style="flex:1;min-width:0"><p class="nm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${isClosed?'<span class="chip closed" style="background:#E2E6EA;color:#495057;font-size:10px;margin-right:4px">CLOSED</span>':''}${esc(l.customer)}${acctBadge}</p><p class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${subLeft}</p></div><div style="text-align:right;flex:none;margin-left:8px">${rightChip}<p class="sub" style="margin:3px 0 0;text-align:right;white-space:nowrap">${wkTxt}</p>${editEntry(l)}</div><span class="lar">&rsaquo;</span></div>`}).join(''):'';
   const cards=compact?'':list.map(l=>{
     const isClosed=l.status==='closed';
     const lk=linkedMap[l.loan_id]||{count:1,totalBal:l.balance};
@@ -879,9 +915,9 @@ function collectView(closed){
     const canEditCust=canStaff_(S.db,S.user,'staff_edit_customer');
     const greyBtn=(svg,label)=>canEditCust?`<button type="button" data-edit="${l.loan_id}" aria-label="${label} for ${esc(l.customer)}: add a phone number" style="display:inline-flex;vertical-align:middle;margin-left:6px;padding:5px;border:1px dashed var(--mut);border-radius:8px;line-height:0;color:var(--mut);opacity:.8;background:none;min-width:0;width:auto">${svg}</button>`:'';
     const icons=ph?`<a href="tel:${esc(telNum(ph))}" aria-label="Call ${esc(l.customer)}" style="display:inline-flex;vertical-align:middle;margin-left:8px;padding:5px;border:1px solid var(--bd);border-radius:8px;line-height:0;color:var(--pri)"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg></a><a href="https://wa.me/${esc(waNum(ph))}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(l.customer)}" style="display:inline-flex;vertical-align:middle;margin-left:6px;padding:5px;border:1px solid var(--bd);border-radius:8px;line-height:0;color:#25D366"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.5 5.4 5.55-1.45A9.9 9.9 0 1 0 12.04 2zm0 1.8a8.1 8.1 0 1 1-4.3 15l-.3-.2-3.2.85.87-3.1-.2-.32A8.1 8.1 0 0 1 12.04 3.8zM8.6 7.5c-.2 0-.5.07-.75.35-.25.27-.97.95-.97 2.3s1 2.7 1.12 2.88c.14.18 1.9 3.05 4.7 4.15 2.3.9 2.8.72 3.3.68.5-.05 1.6-.65 1.83-1.28.22-.63.22-1.17.15-1.28-.06-.12-.25-.18-.52-.32-.27-.14-1.6-.8-1.85-.88-.25-.1-.43-.14-.6.13-.18.27-.7.88-.86 1.06-.16.18-.32.2-.6.07-.27-.14-1.15-.42-2.2-1.35-.8-.72-1.35-1.6-1.5-1.88-.16-.27-.02-.42.12-.55.12-.12.27-.32.4-.48.14-.16.18-.27.27-.45.1-.18.05-.34-.02-.48-.07-.14-.6-1.5-.84-2.05-.2-.5-.42-.5-.6-.5z"/></svg></a>`:greyBtn(`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z"/></svg>`,'Call')+greyBtn(`<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.5 5.4 5.55-1.45A9.9 9.9 0 1 0 12.04 2zm0 1.8a8.1 8.1 0 1 1-4.3 15l-.3-.2-3.2.85.87-3.1-.2-.32A8.1 8.1 0 0 1 12.04 3.8zM8.6 7.5c-.2 0-.5.07-.75.35-.25.27-.97.95-.97 2.3s1 2.7 1.12 2.88c.14.18 1.9 3.05 4.7 4.15 2.3.9 2.8.72 3.3.68.5-.05 1.6-.65 1.83-1.28.22-.63.22-1.17.15-1.28-.06-.12-.25-.18-.52-.32-.27-.14-1.6-.8-1.85-.88-.25-.1-.43-.14-.6.13-.18.27-.7.88-.86 1.06-.16.18-.32.2-.6.07-.27-.14-1.15-.42-2.2-1.35-.8-.72-1.35-1.6-1.5-1.88-.16-.27-.02-.42.12-.55.12-.12.27-.32.4-.48.14-.16.18-.27.27-.45.1-.18.05-.34-.02-.48-.07-.14-.6-1.5-.84-2.05-.2-.5-.42-.5-.6-.5z"/></svg>`,'WhatsApp');
-    return`<div class="card ${isClosed?'closed':dupGroups_(l.entries).length?'dbl':l.inactive?'inact':l.overdue?'od':''}">${l.inactive?'<div class="itag">INACTIVE</div>':''}<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;flex-wrap:wrap"><p class="nm" data-h="${l.loan_id}" style="cursor:pointer;margin:0;flex:0 1 auto;min-width:0">${isClosed?'<span class="chip" style="background:#E2E6EA;color:#495057;font-size:10px;margin-right:4px">CLOSED</span>':''}${esc(l.customer)}${acctBadge} <span style="color:var(--mut);font-weight:400">&rsaquo;</span></p>${icons}</div>
+    return`<div class="card ${linkedIds.has(l.loan_id)?'loan-linked':''} ${isClosed?'closed':dupGroups_(l.entries).length?'dbl':l.inactive?'inact':l.overdue?'od':''}">${l.inactive?'<div class="itag">INACTIVE</div>':''}<div class="row" style="align-items:flex-start"><div style="flex:1;min-width:0"><div style="display:flex;align-items:center;flex-wrap:wrap"><p class="nm" data-h="${l.loan_id}" style="cursor:pointer;margin:0;flex:0 1 auto;min-width:0">${isClosed?'<span class="chip" style="background:#E2E6EA;color:#495057;font-size:10px;margin-right:4px">CLOSED</span>':''}${esc(l.customer)}${acctBadge} <span style="color:var(--mut);font-weight:400">&rsaquo;</span></p>${icons}</div>
     <p class="sub" data-h="${l.loan_id}" style="cursor:pointer">${allR?esc(rName[l.route_id]||'')+(l.agent?' · ':''):''}${l.agent?esc(l.agent)+' · ':''}${wkText}${totalOwed}</p></div>
-    <div style="margin-left:8px;text-align:right;flex:none"><span class="chip" style="white-space:nowrap">Bal ${inr(l.balance)}</span><p class="sub" style="margin:3px 0 0;white-space:nowrap">weekly ${inr(l.weekly_amt)}</p></div></div>
+    <div style="margin-left:8px;text-align:right;flex:none"><span class="chip" style="white-space:nowrap">Bal ${inr(l.balance)}</span><p class="sub" style="margin:3px 0 0;white-space:nowrap">weekly ${inr(l.weekly_amt)}</p>${editEntry(l)}</div></div>
     ${loanDots(l,sn.week_date)}
     ${saved||bad?`<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${saved} ${bad}</div>`:''}
     ${closed||isClosed?'':`<div class="row" style="margin-top:8px;align-items:stretch"><input class="amt" style="width:96px" inputmode="numeric" placeholder="${inr(l.weekly_amt)}" data-a="${l.loan_id}" value="${esc(d.amt)}">
@@ -978,22 +1014,47 @@ function bindUpdated(){
   document.querySelectorAll('[data-uh]').forEach(r=>r.onclick=()=>openHistory(r.dataset.uh));
 }
 /* ---- Customer order page (Reorder button on Collect). Drag the grip to move a customer, or tap "to top". Admin and staff.
-   Nothing is saved until Save order, which sends ONE loanOrder op for the route. Inactive customers stay last and are not moved. ---- */
+   Nothing is saved until Save order, which sends ONE loanOrder op for the route. Wholly inactive groups stay last; mixed members stay together. ---- */
+/* Keep the saved draft flat. Grouping on screen alone must never enable Save. */
+function reorderBlocks(){
+  const R=S.reord,all=S.snap.loans.filter(l=>l.route_id===R.route);
+  const groups=routeLoanGroups(all);
+  if(R.blockOrder){
+    const rank=new Map(R.blockOrder.map((id,i)=>[id,i]));
+    const first=g=>Math.min(...g.map(l=>rank.has(l.loan_id)?rank.get(l.loan_id):Infinity));
+    groups.sort((a,b)=>first(a)-first(b));
+  }
+  return groups.filter(g=>g.some(l=>!l.inactive)).concat(groups.filter(g=>g.every(l=>l.inactive)));
+}
+function moveReorderBlock(id,targetId){
+  const R=S.reord,groups=reorderBlocks(),group=groups.find(g=>g.some(l=>l.loan_id===id));
+  if(!group||group.every(l=>l.inactive))return;
+  const target=targetId?groups.find(g=>g.some(l=>l.loan_id===targetId)):null;
+  if(target===group)return;
+  const ids=group.filter(l=>!l.inactive).map(l=>l.loan_id),moving=new Set(ids),rest=R.ids.filter(v=>!moving.has(v));
+  const targetIds=new Set((target||[]).map(l=>l.loan_id));
+  const index=target?rest.findIndex(v=>targetIds.has(v)):rest.length;
+  if(index<0)return;
+  rest.splice(index,0,...ids);R.ids=rest;
+  const others=groups.filter(g=>g!==group),slot=target?others.indexOf(target):others.length;
+  others.splice(slot,0,group);R.blockOrder=others.flat().map(l=>l.loan_id);
+}
 function reorderPage(){
   const sn=S.snap,R=S.reord,rt=sn.routes.find(r=>r.route_id===R.route);
-  const all=sn.loans.filter(l=>l.route_id===R.route),act=all.filter(l=>!l.inactive),ina=all.filter(l=>l.inactive);
+  const all=sn.loans.filter(l=>l.route_id===R.route),act=all.filter(l=>!l.inactive);
   const cur=act.map(l=>l.loan_id);
-  if(!R.ids||R.ids.length!==cur.length||cur.some(id=>R.ids.indexOf(id)<0))R.ids=cur.slice();
-  const by={};all.forEach(l=>by[l.loan_id]=l);
-  const changed=R.ids.join()!==cur.join();
+  if(!R.ids||R.ids.length!==cur.length||cur.some(id=>R.ids.indexOf(id)<0)){R.ids=cur.slice();R.blockOrder=null}
+  const changed=R.ids.join()!==cur.join(),groups=reorderBlocks();let number=0;
+  const canEdit=canStaff_(S.db,S.user,'staff_edit_customer');
   const btns=(id,i,off)=>`<div style="display:flex;gap:6px;flex:none"><button type="button" class="rob" ${off||!i?'disabled':`data-top="${esc(id)}"`} aria-label="Move to top">${ic('top','var(--pri)',18)}</button><button type="button" class="rob rogr" ${off?'disabled':`data-grip="${esc(id)}"`} aria-label="Drag to move">${ic('grip','var(--pri)',18)}</button></div>`;
-  const line=(l,n)=>`<div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="ron">${n}</span><div style="min-width:0"><b>${esc(l.customer)}</b><p class="sub" style="margin:0">${esc(l.agent||'')}${l.agent?' · ':''}weekly ${inr(l.weekly_amt)}</p></div></div>`;
-  const rows=R.ids.map((id,i)=>`<div class="ro" data-id="${esc(id)}">${line(by[id],i+1)}${btns(id,i,false)}</div>`).join('');
-  const offRows=ina.map((l,j)=>`<div class="ro off">${line(l,act.length+j+1)}${btns(l.loan_id,0,true)}</div>`).join('');
+  const line=l=>`<div style="display:flex;align-items:center;gap:10px;min-width:0"><span class="ron">${++number}</span><div style="min-width:0"><b>${esc(l.customer)}</b><p class="sub" style="margin:0">${l.status==='closed'?'Loan completed':esc(l.agent||'')+(l.agent?' &middot; ':'')+'weekly '+inr(l.weekly_amt)}${l.inactive?' &middot; Inactive':''}</p>${canEdit?`<button type="button" class="sm loan-edit" data-edit="${esc(l.loan_id)}">Edit</button>`:''}</div></div>`;
+  const block=(g,i)=>`<div class="ro-block" data-ro-block="${esc(g[0].loan_id)}">${g.map(l=>`<div class="ro ${g.length>1?'loan-linked':''} ${l.inactive?'off':''} ${l.status==='closed'?'closed':''}" data-id="${esc(l.loan_id)}">${line(l)}${btns(l.loan_id,i,g.every(x=>x.inactive))}</div>`).join('')}</div>`;
+  const rows=groups.filter(g=>g.some(l=>!l.inactive)).map(block).join('');
+  const offRows=groups.filter(g=>g.every(l=>l.inactive)).map(block).join('');
   const tile=`<span style="width:42px;height:42px;border-radius:13px;background:#E6F1FB;display:flex;align-items:center;justify-content:center;flex:none">${ic('sort','#185FA5',26)}</span>`;
   const head=`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${tile}<div><h1>Customer order</h1><p class="sub">${esc(rt?rt.name:'')} · ${all.length} customers · ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div></div></div></header>`;
   const home=`<nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="rohome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
-  return head+`<main><p class="sub" style="margin:4px 0 10px">Press the grip and drag a customer up or down. Same order as the Excel until you change it. Nothing is saved until you tap Save order.</p>
+  return head+`<main><p class="sub" style="margin:4px 0 10px">Drag a grip or tap move to top: linked loans move together. Mixed groups stay with their active loan; wholly inactive groups stay last. Showing links together does not change the saved order. Nothing is saved until you tap Save order.</p>
   <div id="ro_list">${rows||'<p class="sub" style="text-align:center;padding:16px">No active customers on this route.</p>'}</div>${offRows}
   <div class="roact"><button id="ro_x" style="flex:1;padding:12px">Cancel</button><button class="pri" id="ro_s" style="flex:1;padding:12px" ${changed?'':'disabled'}>Save order</button></div></main>`+home;
 }
@@ -1003,14 +1064,15 @@ function bindReorder(){
   const x=$('#ro_x');if(x)x.onclick=()=>{S.reord=null;render();window.scrollTo(0,0)};
   const sv=$('#ro_s');if(sv)sv.onclick=async()=>{
     if(await tryOp({type:'loanOrder',route_id:R.route,order:R.ids.slice()},'Customer order saved')){S.reord=null;render();window.scrollTo(0,0)}};
-  document.querySelectorAll('[data-top]').forEach(b=>b.onclick=()=>{const id=b.dataset.top;R.ids=[id].concat(R.ids.filter(v=>v!==id));render();window.scrollTo(0,0)});
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editModal(b.dataset.edit,true));
+  document.querySelectorAll('[data-top]').forEach(b=>b.onclick=()=>{moveReorderBlock(b.dataset.top,reorderBlocks()[0][0].loan_id);render();window.scrollTo(0,0)});
   document.querySelectorAll('[data-grip]').forEach(g=>{
     g.oncontextmenu=e=>e.preventDefault();
     g.onpointerdown=e=>{
       e.preventDefault();
-      const list=$('#ro_list'),rows=[...list.children],row=g.closest('.ro'),i0=rows.indexOf(row);
+      const list=$('#ro_list'),rows=[...list.children],row=g.closest('[data-ro-block]'),i0=rows.indexOf(row);
       const rects=rows.map(r=>{const b=r.getBoundingClientRect();return{top:b.top+window.scrollY,h:b.height}});
-      const step=rects[i0].h+6;
+      const step=rects[i0].h;
       let y=e.clientY,idx=i0;const startY=e.clientY+window.scrollY;
       row.classList.add('dragging');
       try{g.setPointerCapture(e.pointerId)}catch(x){}
@@ -1032,7 +1094,11 @@ function bindReorder(){
       const end=()=>{
         clearInterval(timer);
         window.removeEventListener('pointermove',onMove);window.removeEventListener('pointerup',end);window.removeEventListener('pointercancel',end);
-        const id=row.dataset.id,rest=R.ids.filter(v=>v!==id);rest.splice(idx,0,id);R.ids=rest;render();
+        if(idx!==i0){
+          const others=rows.filter(r=>r!==row),target=others[idx];
+          moveReorderBlock(row.dataset.roBlock,target?target.dataset.roBlock:null);
+        }
+        render();
       };
       window.addEventListener('pointermove',onMove);window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
     };
