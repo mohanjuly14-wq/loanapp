@@ -418,35 +418,42 @@ body:has(.fsov) .net{display:none}
 .wc-fab:disabled{background:#8a919b;color:#fff;box-shadow:none;cursor:not-allowed}
 .wc-fabnote{position:fixed;right:16px;bottom:74px;z-index:7;margin:0;font-size:12px;color:var(--mut);background:var(--bg);padding:2px 0}
 .hbar.wc-has{right:160px;max-width:none;margin:0}.hbar.wc-has.wc-sm{right:84px}
-.wc-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:6px 0}
+.wc-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:3px 0;font-size:13px;color:var(--mut)}
 .wc-red{color:var(--bad);font-weight:600}
-.wc{--wcbg:#efeae2;--wcin:#fff;--wcout:#d9fdd3;--wcwho:#0F6E56;--wctx:#1d2330}
-@media(prefers-color-scheme:dark){.wc{--wcbg:#0f1a1e;--wcin:#222d34;--wcout:#144d37;--wcwho:#6fd0b0;--wctx:#eceff4}}
+.wc-li{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.wc-lb{flex:1;min-width:0}.wc-lb .row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wc-t{flex:none;margin-left:8px}
+.wc-av{width:42px;height:42px;border-radius:50%;background:#dfe5e7;color:#54656f;font-weight:700;font-size:18px;display:grid;place-items:center;flex:none}
+.wc-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wc{--wcbg:#efeae2;--wcin:#fff;--wcout:#d9fdd3;--wcwho:#0F6E56;--wctx:#111b21;--wcmut:#667781;--wchd:#075E54;--wcbar:#f0f2f5;--wcpill:#fff}
+@media(prefers-color-scheme:dark){.wc{--wcbg:#0b141a;--wcin:#202c33;--wcout:#005c4b;--wcwho:#6fd0b0;--wctx:#e9edef;--wcmut:#8696a0;--wchd:#1f2c34;--wcbar:#1f2c34;--wcpill:#2a3942}}
 .wc-page{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:640px;margin:0 auto -70px}
-.wc-page header{position:static;flex:none}
-.wc-hd{display:flex;align-items:center;gap:10px}.wc-hd .idn{flex:1;min-width:0}.wc-hd .idn h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wc-hd button{flex:none;margin-right:40px}
-.wc-det{padding:8px 12px;background:var(--card);border-bottom:1px solid var(--bd);flex:none;font-size:12px;color:var(--mut)}
-.wc-win{font-size:12px;color:var(--ok);background:var(--okbg);padding:7px 9px;border-radius:8px;margin-top:6px}.wc-win.closed{color:var(--warn);background:var(--warnbg)}
+.wc-page header{position:static;flex:none;background:var(--wchd);border:0;padding:8px 10px}
+.wc-hd{display:flex;align-items:center;gap:10px}.wc-hd .idn{flex:1;min-width:0}.wc-hd .idn h1{color:#fff;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wc-hd .idn .sub{color:#ffffffb8;margin:0}
+.wc-hd [data-wae]{flex:none;margin-right:40px;background:#ffffff26;border:0;color:#fff}
+.wc-bk{flex:none;display:flex;padding:6px 4px;margin:0 -4px 0 -6px;background:none;border:0}
+.wc-det{padding:6px 12px;background:var(--card);border-bottom:1px solid var(--bd);flex:none;font-size:12px;color:var(--mut)}
+.wc-win{font-size:12px;color:var(--ok);background:var(--okbg);padding:5px 9px;border-radius:8px;margin-top:4px}.wc-win.closed{color:var(--warn);background:var(--warnbg)}
 .wc-offnote{font-size:12px;font-weight:700;color:var(--bad);background:var(--badbg);border-radius:8px;padding:8px 10px;margin-top:6px}
-.wc-msgs{flex:1;min-height:0;overflow-y:auto;padding:10px;background:var(--wcbg)}
-.wc-date{display:table;margin:0 auto 8px;font-size:11px;color:var(--mut);background:var(--card);padding:3px 10px;border-radius:8px}
-.wc-b{width:max-content;max-width:87%;margin:6px 28px 6px 0;padding:7px 10px;line-height:1.4;font-size:14px;background:var(--wcin);color:var(--wctx);border-radius:0 9px 9px 9px;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere;white-space:pre-wrap}
-.wc-b.out{margin:6px 0 6px auto;background:var(--wcout);border-radius:9px 0 9px 9px;min-width:52px}
-.wc-b .who{font-size:11px;font-weight:600;color:var(--wcwho);margin-bottom:3px;white-space:normal}
-.wc-b .tm{font-size:10px;margin-top:3px;text-align:right;opacity:.75;white-space:normal}
-.wc-b.failed{border:1px solid #e9a4a0}.wc-b.failed .tm{color:var(--bad);font-weight:600;opacity:1}
+.wc-msgs{flex:1;min-height:0;overflow-y:auto;padding:10px 8px;background:radial-gradient(#0000000f 1px,transparent 1.6px) 0 0/20px 20px,var(--wcbg)}
+.wc-date{display:table;margin:8px auto;font-size:12px;color:var(--wcmut);background:var(--wcin);padding:4px 12px;border-radius:8px;box-shadow:0 1px 1px #0002}
+.wc-b{position:relative;width:max-content;max-width:86%;margin:2px 36px 2px 8px;padding:6px 8px 4px;line-height:1.35;font-size:14.5px;background:var(--wcin);color:var(--wctx);border-radius:0 8px 8px 8px;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere;white-space:pre-wrap}
+.wc-b::before{content:"";position:absolute;top:0;left:-7px;border-style:solid;border-width:0 8px 8px 0;border-color:transparent var(--wcin) transparent transparent}
+.wc-b::after{content:"";display:table;clear:both}
+.wc-b.out{margin:2px 8px 2px auto;background:var(--wcout);border-radius:8px 0 8px 8px;min-width:64px}
+.wc-b.out::before{left:auto;right:-7px;border-width:0 0 8px 8px;border-color:transparent transparent transparent var(--wcout)}
+.wc-b .who{font-size:12px;font-weight:600;color:var(--wcwho);margin-bottom:2px;white-space:normal}
+.wc-b .tm{float:right;margin:7px 0 -2px 10px;font-size:11px;color:var(--wcmut);white-space:nowrap}
+.wc-b.failed{border:1px solid #e9a4a0}.wc-b.failed .tm{color:var(--bad);font-weight:600}
 .wc-none{text-align:center;color:var(--mut);font-size:13px;margin:20px 10px}
-.wc-dock{flex:none;background:var(--card);border-top:1px solid var(--bd);padding:9px 12px 10px}
-.wc-dock label{display:block;font-size:12px;color:var(--mut);margin:0 0 5px}
+.wc-dock{flex:none;background:var(--wcbar);border-top:1px solid var(--bd);padding:8px 10px 10px}
+.wc-dock label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .wc-dock p{font-size:12px;margin:0 0 8px}.wc-dock .sub{margin:6px 0 0}
-.wc-row{display:flex;align-items:stretch;gap:8px}
-.wc-ta{flex:1;min-width:0;resize:none;font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 10px;min-height:40px;max-height:96px}
+.wc-row{display:flex;align-items:flex-end;gap:8px}
+.wc-ta{flex:1;min-width:0;box-sizing:border-box;resize:none;font:inherit;border:0;background:var(--wcpill);color:var(--wctx);border-radius:22px;padding:11px 16px;min-height:44px;max-height:96px}
 .wc-ta:disabled{background:var(--bg);color:var(--mut)}
-.wc-send{flex:none;background:#0F6E56;border-color:#0F6E56;color:#fff;font-weight:600}
-.wc-send:disabled{background:var(--bd);border-color:var(--bd);color:var(--mut)}
+.wc-send{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:#00a884;border:0;display:grid;place-items:center}
+.wc-send:disabled{background:#8696a0;opacity:.55}
 .wc-link{background:none;border:0;padding:0;color:var(--pri);font-size:12px;text-decoration:underline;margin:0 0 8px;display:inline-block}
 .wc-res{font-size:12px;margin:6px 0 0}.wc-res.bad{color:var(--bad);font-weight:600}.wc-res.ok{color:var(--ok);font-weight:600}
-.wc-back{width:100%;margin-top:8px;padding:12px 0;font-size:14px;font-weight:600;background:#E1F5EE;color:#085041;border:1.5px solid #0F6E56;border-radius:14px}
 /* Route-local link marker; a light inner edge keeps the same purple readable in dark mode. */
 .loan-linked{border-left:3px solid #534AB7!important}
 .loan-edit{margin-top:4px;padding:3px 8px;font-size:11px}
@@ -590,7 +597,7 @@ async function login(user_id,pin){
   await lockGood(S.user.user_id,pin);
   await refreshQueue();rebuild();
 }
-async function logout(){S.user=null;S.token=null;S.hist=null;placeLast='';await kvSet('auth',null);await kvSet('place',null);render()}
+async function logout(){S.user=null;S.token=null;S.hist=null;placeLast='';wcMem=null;await kvSet('auth',null);await kvSet('place',null);await kvSet('wchat',null);render()}
 
 /* ============ saving an action: always on the phone first ============ */
 async function addOp(op){
@@ -2851,20 +2858,40 @@ function waFabSync(){
   f.classList.toggle('sm',sm);const nv=$('.hbar.wc-has');if(nv)nv.classList.toggle('wc-sm',sm);
 }
 window.addEventListener('scroll',waFabSync,{passive:true});
-function waChatsOpen(){
+/* Local copy of the chats (one IndexedDB value, this admin only): shown at once, then refreshed. Cleared on logout. */
+let wcMem=null;
+async function wcCacheLoad(){
+  const u=S.user&&S.user.user_id;
+  if(wcMem&&wcMem.u===u)return wcMem;
+  let c=null;try{c=await kvGet('wchat')}catch(e){}
+  wcMem=c&&c.u===u&&c.th?c:{u:u,list:null,th:{}};
+  return wcMem;
+}
+function wcPut(id,d){
+  if(!wcMem)return;
+  if(id)wcMem.th[id]={at:Date.now(),data:d};else wcMem.list=d;
+  const ks=Object.keys(wcMem.th);
+  if(ks.length>30){ks.sort((a,b)=>wcMem.th[b].at-wcMem.th[a].at);ks.slice(30).forEach(k=>delete wcMem.th[k])}
+  Promise.resolve(kvSet('wchat',wcMem)).catch(()=>{});
+}
+async function waChatsOpen(){
   if(!navigator.onLine){return}
-  S.wa.chat=wcNew();render();window.scrollTo(0,0);wcListLoad();
+  const C=S.wa.chat=wcNew();
+  try{const m=await wcCacheLoad();if(m.list&&!C.list)C.list=m.list}catch(e){}
+  if(S.wa.chat!==C)return;
+  render();window.scrollTo(0,0);wcListLoad();
 }
 async function wcListLoad(){
   const C=S.wa.chat;if(!C||C.loading||!S.user||S.user.role!=='admin')return;
   if(!navigator.onLine){wcRedraw();return}
   C.loading=true;C.err='';wcRedraw();
-  try{const j=await api('waChatList',{limit:100});C.list=j}catch(e){C.err=e.message}
+  try{const j=await api('waChatList',{limit:100});C.list=j;wcPut('',j)}catch(e){C.err=e.message}
   C.loading=false;wcRedraw();
 }
 function wcOpenThread(id){
   const C=S.wa.chat;if(!C)return;
-  C.view='thread';C.th=null;C.thErr='';C.text='';C.res=null;C.sending=false;C.stick=true;
+  const c=wcMem&&wcMem.th[id];
+  C.view='thread';C.th=c?c.data:null;C.thErr='';C.text='';C.res=null;C.sending=false;C.stick=true;
   const it=((C.list&&C.list.items)||[]).find(x=>x.loan_id===id);
   C.cur={loan_id:id,customer:it?it.customer:id,phone:it?it.phone:''};
   render();window.scrollTo(0,0);wcThreadLoad(id);
@@ -2875,7 +2902,7 @@ async function wcThreadLoad(id){
   C.thLoading=true;C.thErr='';wcRedraw();
   try{
     const j=await api('waChatThread',{loan_id:id,limit:100});
-    if(C.cur&&C.cur.loan_id===id){C.th=j;C.stick=true}
+    if(C.cur&&C.cur.loan_id===id){C.th=j;C.stick=true;wcPut(id,j)}
   }catch(e){if(C.cur&&C.cur.loan_id===id)C.thErr=e.message}
   C.thLoading=false;wcRedraw();
 }
@@ -2893,7 +2920,7 @@ async function wcSend(){
     if(j.window_open===false)th.window_open=false;
     if(j.sent){C.text='';C.res={ok:true,msg:'Sent'}}
     else C.res={ok:false,msg:'Not sent: '+String(j.status||'failed').replace(/^failed:\s*/i,'')};
-    C.stick=true;
+    C.stick=true;wcPut(th.loan_id,th);
   }catch(e){
     C.res={ok:false,msg:e.message};
     if(/24 hours/.test(e.message)){th.window_open=false}
@@ -2912,10 +2939,9 @@ function wcListPage(C,off){
     body=`<div class="card"><p class="sub" style="margin:0">${C.loading?'Loading...':off?'Chats need an internet connection to load.':esc(C.err||'Loading...')}</p>${C.err&&!C.loading?'<button class="sm" id="wc_retry" style="margin-top:8px">Try again</button>':''}</div>`;
   }else{
     const exists=id=>(S.db.loans||[]).some(l=>l.loan_id===id);
-    const rows=d.items.map(it=>`<div class="wa-ent" data-wcrow="${esc(it.loan_id)}"><div class="row"><b>${esc(it.customer)}</b><small class="sub">${esc(wcWhen(it.last_time,d.now))}</small></div>
-      <small class="sub">Loan ${esc(it.loan_id)}</small>
-      <div class="wc-last">${esc(it.last_text)}</div>
-      <div class="row"><small class="sub">${wcWho(it)}${it.last_failed?' <span class="wc-red">&middot; not sent</span>':''}</small><span>${exists(it.loan_id)?`<button class="sm" data-wae="${esc(it.loan_id)}">Edit</button> `:''}<button class="sm pri" data-wco="${esc(it.loan_id)}">Open</button></span></div></div>`).join('');
+    const rows=d.items.map(it=>`<div class="wa-ent wc-li" data-wcrow="${esc(it.loan_id)}" data-wco="${esc(it.loan_id)}" role="button" tabindex="0"><span class="wc-av">${esc(wcIni(it.customer))}</span><div class="wc-lb"><div class="row"><b>${esc(it.customer)}</b><small class="sub wc-t">${esc(wcWhen(it.last_time,d.now))}</small></div>
+      <div class="wc-last">${it.last_direction==='out'?(it.last_failed?'<span class="wc-red">! </span>':'&#10003; '):''}${esc(it.last_text)}</div>
+      <div class="row"><small class="sub">Loan ${esc(it.loan_id)} &middot; ${wcWho(it)}${it.last_failed?' <span class="wc-red">&middot; not sent</span>':''}</small>${exists(it.loan_id)?`<button class="sm" data-wae="${esc(it.loan_id)}">Edit</button>`:''}</div></div></div>`).join('');
     body=`<div class="card wa-card"><div class="row"><h3>WhatsApp conversations</h3><span class="chip ok">${d.total} on</span></div>
       <p class="sub" style="margin:0 0 8px">Only switched-on customers with messages.</p>
       ${rows||'<p class="sub" id="wc_empty" style="margin:0">No messages yet. When a customer who is switched on writes to your WhatsApp number, the chat will appear here.</p>'}</div>
@@ -2923,17 +2949,21 @@ function wcListPage(C,off){
   }
   return waHead('Chats','All districts &middot; '+esc(S.user.name)+(off?' &middot; Offline':''))+`<main>${off?`<div class="wa-warn">You are offline. Chats need a connection, so the list may be out of date.</div>`:''}${body}</main>`+waNav('wc_back','&larr; Back to Reminders',false);
 }
+const wcIni=n=>(Array.from(String(n||'').trim())[0]||'?').toUpperCase();
+const WC_BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+const WC_PLANE='<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>';
 function wcBubble(m){
   const out=m.direction==='out'||m.sent_by!=='customer';
-  const who=m.sent_by==='customer'?'Customer':m.sent_by==='bot'?'Bot':m.by_id==='auto'?'Auto':esc(m.by_name||m.by_id||'Admin')+' &middot; Admin';
-  return`<div class="wc-b${out?' out':''}${m.failed?' failed':''}"><div class="who">${who}</div>${esc(m.text)}<div class="tm">${esc(wcTime(m.time))}${m.failed?' &middot; not sent':''}</div></div>`;
+  const who=!out?'':m.sent_by==='bot'?'Bot':m.by_id==='auto'?'Auto':esc(m.by_name||m.by_id||'Admin')+' &middot; Admin';
+  const tick=!out?'':m.failed?' <b>!</b>':' &#10003;';
+  return`<div class="wc-b${out?' out':''}${m.failed?' failed':''}">${who?`<div class="who">${who}</div>`:''}${esc(m.text)}<span class="tm">${esc(wcTime(m.time))}${m.failed?' &middot; not sent':''}${tick}</span></div>`;
 }
 function wcThreadPage(C,off){
   const th=C.th,cur=C.cur||{},name=th?th.customer:cur.customer,phone=th?th.phone:cur.phone;
   const canEdit=(S.db.loans||[]).some(l=>l.loan_id===cur.loan_id);
   const masked=phone?String(phone).replace(/^(\d{2})\d+(\d{2})$/,'$1xxxxxx$2'):'';
   const open=!!(th&&th.window_open);
-  const head=`<header><div class="wc-hd"><span style="width:42px;height:42px;border-radius:13px;background:#E1F5EE;display:flex;align-items:center;justify-content:center;flex:none">${ic('wa','#0F6E56',26)}</span><div class="idn"><h1>${esc(name)}</h1><p class="sub">${esc(masked)}${masked?' &middot; ':''}${off?'Offline':'Admin chat'}</p></div>${canEdit?`<button class="sm" data-wae="${esc(cur.loan_id)}">Edit</button>`:''}</div></header>`;
+  const head=`<header><div class="wc-hd"><button type="button" class="wc-bk" id="wc_back">${WC_BACK}<span class="wc-vh">Back to Chats</span></button><span class="wc-av">${esc(wcIni(name))}</span><div class="idn"><h1>${esc(name)}</h1><p class="sub">${esc(masked)}${masked?' &middot; ':''}${off?'Offline':'Admin chat'}</p></div>${canEdit?`<button class="sm" data-wae="${esc(cur.loan_id)}">Edit</button>`:''}</div></header>`;
   const det=`<div class="wc-det">Loan ${esc(cur.loan_id)} &middot; WhatsApp ON${off?`<div class="wc-offnote" id="wc_off">${WC_OFFLINE}</div>`:''}${th?`<div class="wc-win${open?'':' closed'}" id="wc_win">${open?'Reply window open until '+esc(wcUntil(th.window_until,th.now)):'Reply window closed'}</div>`:''}</div>`;
   let msgs;
   if(!th)msgs=`<div class="wc-none">${C.thLoading?'Loading...':off?'Connect to load this conversation.':esc(C.thErr||'Loading...')}${C.thErr&&!C.thLoading?'<br><button class="sm" id="wc_tretry" style="margin-top:8px">Try again</button>':''}</div>`;
@@ -2943,14 +2973,14 @@ function wcThreadPage(C,off){
   const canType=!!th&&open&&!off;
   const dock=`<div class="wc-dock">${th&&!open?`<p id="wc_closed">WhatsApp allows free messages only within 24 hours of the customer's last message. Send a reminder from Reminders instead.</p><button class="wc-link" id="wc_toreminders" type="button">Go to Reminders</button>`:''}
     <label for="wc_ta">Reply to ${esc(name)}</label>
-    <div class="wc-row"><textarea class="wc-ta" id="wc_ta" rows="1" maxlength="1000" placeholder="${!th?'Type a message...':!open?'Reply window closed':off?'Connect to send':'Type a message...'}" aria-label="Reply to ${esc(name)}" ${canType&&!C.sending?'':'disabled'}>${esc(C.text||'')}</textarea><button type="button" class="wc-send" id="wc_send" ${canType&&!C.sending&&typed?'':'disabled'}>${C.sending?'Sending...':'Send'}</button></div>
+    <div class="wc-row"><textarea class="wc-ta" id="wc_ta" rows="1" maxlength="1000" placeholder="${!th?'Type a message...':!open?'Reply window closed':off?'Connect to send':'Type a message...'}" aria-label="Reply to ${esc(name)}" ${canType&&!C.sending?'':'disabled'}>${esc(C.text||'')}</textarea><button type="button" class="wc-send" id="wc_send" ${canType&&!C.sending&&typed?'':'disabled'}>${WC_PLANE}<span class="wc-vh">${C.sending?'Sending...':'Send'}</span></button></div>
     ${C.res?`<p class="wc-res ${C.res.ok?'ok':'bad'}" id="wc_res">${esc(C.res.msg)}</p>`:''}
     <p class="sub">${off?'Nothing is sent or queued while offline.':'Sends as '+esc(S.user.name)+' &middot; Sent messages cannot be edited.'}</p></div>`;
-  return`<div class="wc wc-page">${head}${det}<div class="wc-msgs" id="wc_msgs">${msgs}</div>${dock}<button class="wc-back" id="wc_back">&larr; Back to Chats</button></div>`;
+  return`<div class="wc wc-page">${head}${det}<div class="wc-msgs" id="wc_msgs">${msgs}</div>${dock}</div>`;
 }
 function bindChats(){
   const W=S.wa,C=W.chat;
-  document.querySelectorAll('[data-wae]').forEach(b=>b.onclick=()=>waEdit(b.dataset.wae));
+  document.querySelectorAll('[data-wae]').forEach(b=>b.onclick=e=>{e.stopPropagation();waEdit(b.dataset.wae)});
   const bk=$('#wc_back');
   if(bk)bk.onclick=()=>{
     if(C.view==='thread'){C.view='list';C.th=null;C.cur=null;C.text='';C.res=null;C.sending=false;render();window.scrollTo(0,0);wcListLoad()}
@@ -2958,7 +2988,7 @@ function bindChats(){
   };
   const rt=$('#wc_retry');if(rt)rt.onclick=()=>{C.err='';wcListLoad()};
   const tr=$('#wc_tretry');if(tr)tr.onclick=()=>wcThreadLoad(C.cur.loan_id);
-  document.querySelectorAll('[data-wco]').forEach(b=>b.onclick=()=>wcOpenThread(b.dataset.wco));
+  document.querySelectorAll('[data-wco]').forEach(b=>{b.onclick=()=>wcOpenThread(b.dataset.wco);b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();wcOpenThread(b.dataset.wco)}}});
   const tr2=$('#wc_toreminders');if(tr2)tr2.onclick=()=>{W.chat=null;render();window.scrollTo(0,0)};
   const ta=$('#wc_ta'),sd=$('#wc_send');
   if(ta&&sd){
@@ -2980,22 +3010,28 @@ async function wcPoll(){
     if(C.view==='thread'){
       const th=C.th,id=C.cur&&C.cur.loan_id;
       if(!th||!id)return;
-      const j=await api('waChatThread',{loan_id:id,limit:100});
+      const j0=await api('waChatThread',{loan_id:id,limit:100,since:th.ver});
       if(S.wa.chat!==C||C.view!=='thread'||!C.cur||C.cur.loan_id!==id||C.sending||C.loading||C.thLoading)return;
+      let j=j0;
+      if(j0.unchanged){   // nothing new: only close the reply window if its time has passed
+        if(!(th.window_open&&j0.now&&th.window_until&&j0.now>=th.window_until))return;
+        j=Object.assign({},th,{window_open:false,now:j0.now});
+      }
       const last=a=>{const m=(a||[])[(a||[]).length-1];return m?String(m.log_id||'')+'|'+m.time:''};
-      if(j.total===th.total&&j.window_open===th.window_open&&j.window_until===th.window_until&&last(j.messages)===last(th.messages))return;
+      if(j.total===th.total&&j.window_open===th.window_open&&j.window_until===th.window_until&&last(j.messages)===last(th.messages)){th.ver=j.ver;return}
       const ms=$('#wc_msgs'),ta=$('#wc_ta'),foc=!!ta&&document.activeElement===ta;
       const near=!ms||ms.scrollHeight-ms.scrollTop-ms.clientHeight<80;
-      C.th=j;C.stick=near;
+      C.th=j;C.stick=near;wcPut(id,j);
       render();
       if(foc){const t=$('#wc_ta');if(t&&!t.disabled){t.focus();try{t.setSelectionRange(t.value.length,t.value.length)}catch(e){}}}
     }else if(C.view==='list'){
-      const j=await api('waChatList',{limit:100});
+      const j=await api('waChatList',{limit:100,since:C.list&&C.list.ver});
       if(S.wa.chat!==C||C.view!=='list'||C.loading)return;
+      if(j.unchanged)return;
       const key=d=>d?JSON.stringify([d.total,d.items]):'';
-      if(key(j)===key(C.list))return;
+      if(key(j)===key(C.list)){C.list.ver=j.ver;return}
       const y=window.scrollY||0;
-      C.list=j;render();window.scrollTo(0,y);
+      C.list=j;wcPut('',j);render();window.scrollTo(0,y);
     }
   }catch(e){}
   finally{wcPollBusy=false}
