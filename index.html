@@ -2603,7 +2603,7 @@ function waPage(){
     const rows=d.items.map(it=>`<div class="wa-ent"><div class="row"><b>${esc(it.customer)} <small class="sub">&middot; ${esc(it.loan_id)}</small></b><span class="chip ok">ON</span></div>
       <div class="row" style="margin-top:5px"><span><b>${waRup(it.can_send?it.amount:it.weekly_amt)}</b> <small class="sub">&middot; ${it.due_text?'Due '+esc(it.due_text):'No due date'}</small>${it.can_send?'':`<br><small class="sub" style="color:var(--warn)">Not sent: ${esc(it.skip)}</small>`}</span>
       <span><button class="sm" data-wae="${esc(it.loan_id)}">Edit</button> <button class="sm pri" data-was="${esc(it.loan_id)}" ${it.can_send?'':'disabled'}>Send</button></span></div></div>`).join('');
-    const wk=W.wk||{on:false,day:0},sv=d.weekly||{},dirty=wk.on!==!!sv.on||wk.day!==(sv.day>=0?sv.day:0),noPerm=sv.perm===false;
+    const wk=W.wk||{on:false,day:0},sv=d.weekly||{},dirty=wk.on!==!!sv.on||wk.day!==(sv.day>=0?sv.day:0),noPerm=!sv.trigger;
     const lr=sv.last_result;
     const hist=(d.history||[]).map(h=>`<div class="wa-ent"><div class="row"><b>${esc(h.customer||h.loan_id)} &middot; ${h.amount!==''?waRup(h.amount):''}</b><span class="chip ${h.ok?'ok':'bad'}">${h.ok?'Accepted':'Failed'}</span></div>
       <p class="sub">${esc(waD(h.time))} &middot; ${esc(String(h.time||'').slice(11,16))} &middot; ${h.sent_by==='auto'?'Automatic weekly':esc(h.sent_by||'')}<br>${h.due?'Due '+esc(h.due)+' &middot; ':''}${esc(h.loan_id)}${h.ok?'':'<br>'+esc(String(h.status||'').replace(/^failed:\s*/,''))}</p>
@@ -2615,7 +2615,7 @@ function waPage(){
       <p class="sub" style="margin-top:8px">Existing customers start OFF. Customers without a phone stay off.</p></div>
     <div class="wa-hint">Sending needs an internet connection.<br>Send shows the message before anything is sent.</div>
     <div class="card wa-card"><div class="row"><h3 style="margin:0">Automatic weekly send</h3><button type="button" class="wa-sw" id="wa_wsw" role="switch" aria-checked="${wk.on}" aria-label="Automatic weekly send" ${noPerm?'disabled':''}><span>${wk.on?'ON':'OFF'}</span><span class="wa-tr"></span></button></div>
-      ${noPerm?'<p class="wa-noperm" id="wa_noperm">Weekly sending needs one-time permission from the owner in Apps Script. The list and Send still work.</p>'+(sv.perm_err?`<p class="sub" id="wa_permerr" style="margin:4px 0 0;font-size:11px;overflow-wrap:anywhere">${esc(sv.perm_err)}</p>`:''):''}
+      ${sv.trigger?'<p class="sub wa-trok" id="wa_trok" style="margin:6px 0 0;font-size:12px">Daily trigger installed</p>':'<p class="wa-noperm" id="wa_noperm">One-time step for the owner: in the Apps Script editor pick waInstallWeeklyTrigger and click Run. Then the switch works.</p>'}
       <p class="sub" style="margin-top:8px">${wk.on?'Reminders go out by themselves on the day below.':'OFF by default. No automatic messages.'}</p>
       <div class="row" style="margin-top:10px"><b>Weekly schedule</b><button class="sm" id="wa_wedit" ${noPerm?'disabled':''}>${W.wkEdit?'Done':'Edit'}</button></div>
       <label for="wa_day">Send on (when enabled)</label><select id="wa_day" ${W.wkEdit&&!noPerm?'':'disabled'}>${WA_DAYS.map((n,i)=>`<option value="${i}" ${i===wk.day?'selected':''}>${n}</option>`).join('')}</select>
