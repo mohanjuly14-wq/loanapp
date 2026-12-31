@@ -411,6 +411,42 @@ body:has(.fsov) .net{display:none}
 .wa-btns{display:flex;gap:8px;margin-top:12px}.wa-btns button{flex:1}
 .wa-stack{display:grid;gap:8px}
 .wa-card h3{font-size:14px;margin:0 0 8px}
+/* WhatsApp Chats (admin): floating button, list, conversation. Mockups: mockup/whatsapp-chats-*.html */
+.wc-fab{position:fixed;right:16px;bottom:11px;z-index:7;display:inline-flex;align-items:center;height:56px;min-width:56px;padding:0 18px 0 0;border:0;border-radius:28px;background:#0F6E56;color:#fff;font-weight:600;box-shadow:0 4px 12px #1d233033}
+.wc-fab .disc{width:56px;height:56px;display:grid;place-items:center;flex:none}
+.wc-fab.sm{padding:0;width:56px}.wc-fab.sm .lbl{display:none}
+.wc-fab:disabled{background:#8a919b;color:#fff;box-shadow:none;cursor:not-allowed}
+.wc-fabnote{position:fixed;right:16px;bottom:74px;z-index:7;margin:0;font-size:12px;color:var(--mut);background:var(--bg);padding:2px 0}
+.hbar.wc-has{right:160px;max-width:none;margin:0}.hbar.wc-has.wc-sm{right:84px}
+.wc-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:6px 0}
+.wc-red{color:var(--bad);font-weight:600}
+.wc{--wcbg:#efeae2;--wcin:#fff;--wcout:#d9fdd3;--wcwho:#0F6E56;--wctx:#1d2330}
+@media(prefers-color-scheme:dark){.wc{--wcbg:#0f1a1e;--wcin:#222d34;--wcout:#144d37;--wcwho:#6fd0b0;--wctx:#eceff4}}
+.wc-page{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:640px;margin:0 auto -70px}
+.wc-page header{position:static;flex:none}
+.wc-hd{display:flex;align-items:center;gap:10px}.wc-hd .idn{flex:1;min-width:0}.wc-hd .idn h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wc-hd button{flex:none;margin-right:40px}
+.wc-det{padding:8px 12px;background:var(--card);border-bottom:1px solid var(--bd);flex:none;font-size:12px;color:var(--mut)}
+.wc-win{font-size:12px;color:var(--ok);background:var(--okbg);padding:7px 9px;border-radius:8px;margin-top:6px}.wc-win.closed{color:var(--warn);background:var(--warnbg)}
+.wc-offnote{font-size:12px;font-weight:700;color:var(--bad);background:var(--badbg);border-radius:8px;padding:8px 10px;margin-top:6px}
+.wc-msgs{flex:1;min-height:0;overflow-y:auto;padding:10px;background:var(--wcbg)}
+.wc-date{display:table;margin:0 auto 8px;font-size:11px;color:var(--mut);background:var(--card);padding:3px 10px;border-radius:8px}
+.wc-b{width:max-content;max-width:87%;margin:6px 28px 6px 0;padding:7px 10px;line-height:1.4;font-size:14px;background:var(--wcin);color:var(--wctx);border-radius:0 9px 9px 9px;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere;white-space:pre-wrap}
+.wc-b.out{margin:6px 0 6px auto;background:var(--wcout);border-radius:9px 0 9px 9px;min-width:52px}
+.wc-b .who{font-size:11px;font-weight:600;color:var(--wcwho);margin-bottom:3px;white-space:normal}
+.wc-b .tm{font-size:10px;margin-top:3px;text-align:right;opacity:.75;white-space:normal}
+.wc-b.failed{border:1px solid #e9a4a0}.wc-b.failed .tm{color:var(--bad);font-weight:600;opacity:1}
+.wc-none{text-align:center;color:var(--mut);font-size:13px;margin:20px 10px}
+.wc-dock{flex:none;background:var(--card);border-top:1px solid var(--bd);padding:9px 12px 10px}
+.wc-dock label{display:block;font-size:12px;color:var(--mut);margin:0 0 5px}
+.wc-dock p{font-size:12px;margin:0 0 8px}.wc-dock .sub{margin:6px 0 0}
+.wc-row{display:flex;align-items:stretch;gap:8px}
+.wc-ta{flex:1;min-width:0;resize:none;font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;padding:8px 10px;min-height:40px;max-height:96px}
+.wc-ta:disabled{background:var(--bg);color:var(--mut)}
+.wc-send{flex:none;background:#0F6E56;border-color:#0F6E56;color:#fff;font-weight:600}
+.wc-send:disabled{background:var(--bd);border-color:var(--bd);color:var(--mut)}
+.wc-link{background:none;border:0;padding:0;color:var(--pri);font-size:12px;text-decoration:underline;margin:0 0 8px;display:inline-block}
+.wc-res{font-size:12px;margin:6px 0 0}.wc-res.bad{color:var(--bad);font-weight:600}.wc-res.ok{color:var(--ok);font-weight:600}
+.wc-back{width:100%;margin-top:8px;padding:12px 0;font-size:14px;font-weight:600;background:#E1F5EE;color:#085041;border:1.5px solid #0F6E56;border-radius:14px}
 </style>
 </head>
 <body>
@@ -566,7 +602,7 @@ const qIds=()=>new Set(S.queue.filter(o=>!o.failed).map(o=>o.entry_id));
 
 /* ============ views ============ */
 /* ---- Back button: step back through screens instead of leaving the app ---- */
-const navKey=()=>JSON.stringify({o:S.home?(S.hs||'home'):null,d:S.home?null:S.dist,t:S.tab,h:S.hist?S.hist.loan_id:null,r:S.tab==='cash'?(S.cbRoute||'all'):null,u:S.tab==='more'?(S.sub||null):null,x:S.reord?1:0,q:S.qAll?1:0});
+const navKey=()=>JSON.stringify({o:S.home?(S.hs||'home'):null,d:S.home?null:S.dist,t:S.tab,h:S.hist?S.hist.loan_id:null,r:S.tab==='cash'?(S.cbRoute||'all'):null,u:S.tab==='more'?(S.sub||null):null,x:S.reord?1:0,q:S.qAll?1:0,c:(S.home&&S.hs==='wa'&&S.wa&&S.wa.chat)?S.wa.chat.view:null});
 /* Remember where the user is, so a refresh or reopening the app lands on the same screen (kept on this phone). */
 let placeLast='';
 function savePlace(){
@@ -605,7 +641,9 @@ window.addEventListener('popstate',e=>{
   if(!st||!st.k){ // reached the very first entry: stay on the Collect screen
     S.hist=null;S.sub=null;S.reord=null;S.qAll=false;S.tab='collect';S.home=true;S.hs=null;navLast=navKey();try{history.replaceState({k:navLast,b:1},'')}catch(x){}render();return}
   let o;try{o=JSON.parse(st.k)}catch(x){return}
-  if(o.o){S.home=true;S.hs=o.o==='home'?null:o.o;S.hist=null;S.reord=null;S.qAll=false;navLast=st.k;render();return}
+  if(o.o){S.home=true;S.hs=o.o==='home'?null:o.o;S.hist=null;S.reord=null;S.qAll=false;navLast=st.k;
+    if(S.wa&&S.wa.chat){if(o.o!=='wa'||!o.c)S.wa.chat=null;else if(o.c==='list'||!S.wa.chat.th){S.wa.chat.view='list';S.wa.chat.th=null}else S.wa.chat.view='thread'}
+    render();return}
   S.home=false;S.hs=null;S.qAll=!!o.q;if(!o.x)S.reord=null;
   if(o.d&&o.d!==S.dist)switchDist(o.d,true);
   S.tab=o.t||'collect';S.sub=o.u||null;S.hist=o.h?{loan_id:o.h,scroll:0}:null;if(o.r)S.cbRoute=o.r;
@@ -2552,7 +2590,7 @@ const waD=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));return 
 const waRup=v=>{const n=Number(v);return'&#8377;'+(isNaN(n)?esc(v):inr(n))};
 const waRedraw=()=>{if(S.home&&S.hs==='wa'&&S.user&&S.user.role==='admin')render()};
 const WA_OFFLINE='You are offline. Sending and the weekly setting need an internet connection, so nothing was sent or saved.';
-function waOpen(){const W=S.wa;W.review=null;W.res=null;W.sending=false;W.err='';S.hs='wa';render();window.scrollTo(0,0)}
+function waOpen(){const W=S.wa;W.chat=null;W.review=null;W.res=null;W.sending=false;W.err='';S.hs='wa';render();window.scrollTo(0,0)}
 function waNeed(){const W=S.wa;if(!W.data&&!W.loading&&!W.err&&navigator.onLine)setTimeout(waLoad,0)}
 async function waLoad(){
   const W=S.wa;if(!S.user||S.user.role!=='admin'||W.loading)return;
@@ -2576,6 +2614,7 @@ async function waAfterEdit(){
   if(!(S.home&&S.hs==='wa'))return;
   await waFlush();
   await waLoad();
+  if(S.wa.chat){if(S.wa.chat.view==='thread'&&S.wa.chat.th)wcThreadLoad(S.wa.chat.th.loan_id);else wcListLoad()}
   const r=S.wa.review;if(r&&!S.wa.res&&navigator.onLine)waReview(r.ch,true);
 }
 function waEdit(id){
@@ -2588,9 +2627,10 @@ function waEdit(id){
 function waHead(title,sub){
   return`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="width:42px;height:42px;border-radius:13px;background:#E1F5EE;display:flex;align-items:center;justify-content:center;flex:none">${ic('wa','#0F6E56',26)}</span><div><h1>${title}</h1><p class="sub">${sub}</p></div></div></div></header>`;
 }
-const waNav=(id,label,icon)=>`<nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="${id}" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${icon?ic('home','#085041',22):''}${label}</button></nav>`;
+const waNav=(id,label,icon,cls)=>`<nav class="hbar${cls?' '+cls:''}" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="${id}" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${icon?ic('home','#085041',22):''}${label}</button></nav>`;
 function waPage(){
   const W=S.wa;
+  if(W.chat)return waChatPage();
   if(W.res)return waResultPage();
   if(W.review)return waReviewPage();
   waNeed();
@@ -2626,7 +2666,7 @@ function waPage(){
     <div class="card wa-card"><h3>Sent history</h3><p class="sub" style="margin:0 0 8px">Latest first</p>${hist||'<p class="sub" style="margin:0">Nothing sent yet.</p>'}
       <p class="sub" style="margin-top:10px">Accepted does not mean delivered. Sent history cannot be edited or recalled.</p></div>`;
   }
-  return waHead('Reminders','All districts &middot; '+esc(S.user.name)+(off?' &middot; Offline':''))+`<main>${off?`<div class="wa-warn">${esc(WA_OFFLINE)}</div>`:''}${body}</main>`+waNav('pback','Home',true);
+  return waHead('Reminders','All districts &middot; '+esc(S.user.name)+(off?' &middot; Offline':''))+`<main>${off?`<div class="wa-warn">${esc(WA_OFFLINE)}</div>`:''}${body}</main>`+waNav('pback','Home',true,'wc-has')+waFab(off);
 }
 function waReviewPage(){
   const W=S.wa,r=W.review,p=r.pv,off=!navigator.onLine;
@@ -2692,6 +2732,7 @@ async function waWeeklySave(){
 }
 function bindWa(){
   const W=S.wa;
+  if(W.chat){bindChats();return}
   const pb=$('#pback');if(pb)pb.onclick=goHome;
   const bk=$('#wa_back');if(bk)bk.onclick=()=>{W.review=null;W.res=null;W.sending=false;waLoad();render();window.scrollTo(0,0)};
   const ca=$('#wa_cancel');if(ca)ca.onclick=()=>bk&&bk.click();
@@ -2705,6 +2746,161 @@ function bindWa(){
   const dy=$('#wa_day');if(dy)dy.onchange=()=>{W.wk.day=Number(dy.value);render()};
   const sv=$('#wa_wsave');if(sv)sv.onclick=waWeeklySave;
   const go=$('#wa_go');if(go)go.onclick=waSend;
+  const fb=$('#wa_fab');if(fb){fb.onclick=waChatsOpen;waFabSync()}
+}
+
+/* ============ WhatsApp Chats (admin only, opened from Reminders) ============
+   Online-only reads and sends (waChatList, waChatThread, waChatSend). Nothing is queued, so no op labels.
+   Plan: docs/whatsapp-chats-plan.md, mockups: mockup/whatsapp-chats-*.html */
+const WC_OFFLINE='Offline: you cannot send';
+const wcDate=t=>{const m=/^(\d{4}-\d{2}-\d{2})/.exec(String(t||''));return m?m[1]:''};
+const wcTime=t=>{const m=/[ T](\d{2}):(\d{2})/.exec(String(t||''));if(!m)return'';let h=+m[1];const ap=h>=12?'pm':'am';h=h%12||12;return h+':'+m[2]+' '+ap};
+function wcWhen(t,now){            // list time: today = clock, yesterday = "Yesterday", older = "27 Dec"
+  const d=wcDate(t),n=wcDate(now);if(!d)return'';
+  if(d===n)return wcTime(t);
+  if(n&&addDays(n,-1)===d)return'Yesterday';
+  return d.slice(8,10)+' '+WA_MON[+d.slice(5,7)-1];
+}
+function wcUntil(u,now){const t=wcTime(u);return t?t+(wcDate(u)&&wcDate(now)&&wcDate(u)!==wcDate(now)?' on '+waD(u).slice(0,6):''):''}
+function wcName(id){
+  if(!id)return'';if(id==='auto')return'Auto';
+  if(S.user&&S.user.user_id===id)return S.user.name||id;
+  const u=((S.db&&S.db.users)||[]).find(x=>x.user_id===id);return u&&u.name?u.name:id;
+}
+function wcWho(it){
+  if(it.last_sender==='customer')return'Customer';
+  if(it.last_sender==='bot')return'Bot';
+  return it.last_sent_by==='auto'?'Auto':'Admin &middot; '+esc(wcName(it.last_sent_by));
+}
+const wcNew=()=>({view:'list',list:null,loading:false,err:'',th:null,thLoading:false,thErr:'',text:'',sending:false,res:null,stick:true,scroll:0});
+const wcRedraw=()=>{if(S.home&&S.hs==='wa'&&S.wa.chat&&S.user&&S.user.role==='admin')render()};
+function waFab(off){
+  if(!S.user||S.user.role!=='admin')return'';
+  return`<button class="wc-fab" id="wa_fab" aria-label="Chats" ${off?'disabled':''}><span class="disc">${ic('wa','#fff',25)}</span><span class="lbl">Chats</span></button>${off?'<p class="wc-fabnote" id="wa_fabnote">Needs a connection</p>':''}`;
+}
+function waFabSync(){
+  const f=$('#wa_fab');if(!f)return;
+  const sm=(window.scrollY||document.documentElement.scrollTop||0)>40;
+  f.classList.toggle('sm',sm);const nv=$('.hbar.wc-has');if(nv)nv.classList.toggle('wc-sm',sm);
+}
+window.addEventListener('scroll',waFabSync,{passive:true});
+function waChatsOpen(){
+  if(!navigator.onLine){return}
+  S.wa.chat=wcNew();render();window.scrollTo(0,0);wcListLoad();
+}
+async function wcListLoad(){
+  const C=S.wa.chat;if(!C||C.loading||!S.user||S.user.role!=='admin')return;
+  if(!navigator.onLine){wcRedraw();return}
+  C.loading=true;C.err='';wcRedraw();
+  try{const j=await api('waChatList',{limit:100});C.list=j}catch(e){C.err=e.message}
+  C.loading=false;wcRedraw();
+}
+function wcOpenThread(id){
+  const C=S.wa.chat;if(!C)return;
+  C.view='thread';C.th=null;C.thErr='';C.text='';C.res=null;C.sending=false;C.stick=true;
+  const it=((C.list&&C.list.items)||[]).find(x=>x.loan_id===id);
+  C.cur={loan_id:id,customer:it?it.customer:id,phone:it?it.phone:''};
+  render();window.scrollTo(0,0);wcThreadLoad(id);
+}
+async function wcThreadLoad(id){
+  const C=S.wa.chat;if(!C)return;
+  if(!navigator.onLine){wcRedraw();return}
+  C.thLoading=true;C.thErr='';wcRedraw();
+  try{
+    const j=await api('waChatThread',{loan_id:id,limit:100});
+    if(C.cur&&C.cur.loan_id===id){C.th=j;C.stick=true}
+  }catch(e){if(C.cur&&C.cur.loan_id===id)C.thErr=e.message}
+  C.thLoading=false;wcRedraw();
+}
+async function wcSend(){
+  const C=S.wa.chat,th=C&&C.th;if(!th||C.sending)return;
+  const text=String(C.text||'').trim();
+  if(!text||!th.window_open)return;
+  if(!navigator.onLine){C.res={ok:false,msg:WC_OFFLINE};render();return}
+  C.sending=true;C.res=null;render();
+  try{
+    const j=await api('waChatSend',{loan_id:th.loan_id,text:text});
+    if(j.message_row&&!th.messages.some(m=>m.log_id&&m.log_id===j.message_row.log_id))th.messages.push(j.message_row);
+    th.total=(th.total||0)+1;
+    if(j.window_until)th.window_until=j.window_until;
+    if(j.window_open===false)th.window_open=false;
+    if(j.sent){C.text='';C.res={ok:true,msg:'Sent'}}
+    else C.res={ok:false,msg:'Not sent: '+String(j.status||'failed').replace(/^failed:\s*/i,'')};
+    C.stick=true;
+  }catch(e){
+    C.res={ok:false,msg:e.message};
+    if(/24 hours/.test(e.message)){th.window_open=false}
+    else setTimeout(()=>{if(S.wa.chat&&S.wa.chat.th&&S.wa.chat.th.loan_id===th.loan_id)wcThreadLoad(th.loan_id)},0);
+  }
+  C.sending=false;render();
+}
+function waChatPage(){
+  const C=S.wa.chat,off=!navigator.onLine;
+  const ms=$('.wc-msgs');if(ms&&C.view==='thread')C.scroll=ms.scrollTop;
+  return C.view==='thread'?wcThreadPage(C,off):wcListPage(C,off);
+}
+function wcListPage(C,off){
+  const d=C.list;let body;
+  if(!d){
+    body=`<div class="card"><p class="sub" style="margin:0">${C.loading?'Loading...':off?'Chats need an internet connection to load.':esc(C.err||'Loading...')}</p>${C.err&&!C.loading?'<button class="sm" id="wc_retry" style="margin-top:8px">Try again</button>':''}</div>`;
+  }else{
+    const exists=id=>(S.db.loans||[]).some(l=>l.loan_id===id);
+    const rows=d.items.map(it=>`<div class="wa-ent" data-wcrow="${esc(it.loan_id)}"><div class="row"><b>${esc(it.customer)}</b><small class="sub">${esc(wcWhen(it.last_time,d.now))}</small></div>
+      <small class="sub">Loan ${esc(it.loan_id)}</small>
+      <div class="wc-last">${esc(it.last_text)}</div>
+      <div class="row"><small class="sub">${wcWho(it)}${it.last_failed?' <span class="wc-red">&middot; not sent</span>':''}</small><span>${exists(it.loan_id)?`<button class="sm" data-wae="${esc(it.loan_id)}">Edit</button> `:''}<button class="sm pri" data-wco="${esc(it.loan_id)}">Open</button></span></div></div>`).join('');
+    body=`<div class="card wa-card"><div class="row"><h3>WhatsApp conversations</h3><span class="chip ok">${d.total} on</span></div>
+      <p class="sub" style="margin:0 0 8px">Only switched-on customers with messages.</p>
+      ${rows||'<p class="sub" id="wc_empty" style="margin:0">No messages yet. When a customer who is switched on writes to your WhatsApp number, the chat will appear here.</p>'}</div>
+      <p class="sub" style="margin:0 2px 10px">Edit opens the customer's details and WhatsApp switch. Messages are read-only and cannot be edited or recalled.</p>`;
+  }
+  return waHead('Chats','All districts &middot; '+esc(S.user.name)+(off?' &middot; Offline':''))+`<main>${off?`<div class="wa-warn">You are offline. Chats need a connection, so the list may be out of date.</div>`:''}${body}</main>`+waNav('wc_back','&larr; Back to Reminders',false);
+}
+function wcBubble(m){
+  const out=m.direction==='out'||m.sent_by!=='customer';
+  const who=m.sent_by==='customer'?'Customer':m.sent_by==='bot'?'Bot':m.by_id==='auto'?'Auto':esc(m.by_name||m.by_id||'Admin')+' &middot; Admin';
+  return`<div class="wc-b${out?' out':''}${m.failed?' failed':''}"><div class="who">${who}</div>${esc(m.text)}<div class="tm">${esc(wcTime(m.time))}${m.failed?' &middot; not sent':''}</div></div>`;
+}
+function wcThreadPage(C,off){
+  const th=C.th,cur=C.cur||{},name=th?th.customer:cur.customer,phone=th?th.phone:cur.phone;
+  const canEdit=(S.db.loans||[]).some(l=>l.loan_id===cur.loan_id);
+  const masked=phone?String(phone).replace(/^(\d{2})\d+(\d{2})$/,'$1xxxxxx$2'):'';
+  const open=!!(th&&th.window_open);
+  const head=`<header><div class="wc-hd"><span style="width:42px;height:42px;border-radius:13px;background:#E1F5EE;display:flex;align-items:center;justify-content:center;flex:none">${ic('wa','#0F6E56',26)}</span><div class="idn"><h1>${esc(name)}</h1><p class="sub">${esc(masked)}${masked?' &middot; ':''}${off?'Offline':'Admin chat'}</p></div>${canEdit?`<button class="sm" data-wae="${esc(cur.loan_id)}">Edit</button>`:''}</div></header>`;
+  const det=`<div class="wc-det">Loan ${esc(cur.loan_id)} &middot; WhatsApp ON${off?`<div class="wc-offnote" id="wc_off">${WC_OFFLINE}</div>`:''}${th?`<div class="wc-win${open?'':' closed'}" id="wc_win">${open?'Reply window open until '+esc(wcUntil(th.window_until,th.now)):'Reply window closed'}</div>`:''}</div>`;
+  let msgs;
+  if(!th)msgs=`<div class="wc-none">${C.thLoading?'Loading...':off?'Connect to load this conversation.':esc(C.thErr||'Loading...')}${C.thErr&&!C.thLoading?'<br><button class="sm" id="wc_tretry" style="margin-top:8px">Try again</button>':''}</div>`;
+  else if(!th.messages.length)msgs='<div class="wc-none">No messages yet.</div>';
+  else{let day='';msgs=th.messages.map(m=>{const dd=wcDate(m.time);let h='';if(dd&&dd!==day){day=dd;h=`<div class="wc-date">${esc(waD(dd))}</div>`}return h+wcBubble(m)}).join('')}
+  const typed=String(C.text||'').trim();
+  const canType=!!th&&open&&!off;
+  const dock=`<div class="wc-dock">${th&&!open?`<p id="wc_closed">WhatsApp allows free messages only within 24 hours of the customer's last message. Send a reminder from Reminders instead.</p><button class="wc-link" id="wc_toreminders" type="button">Go to Reminders</button>`:''}
+    <label for="wc_ta">Reply to ${esc(name)}</label>
+    <div class="wc-row"><textarea class="wc-ta" id="wc_ta" rows="1" maxlength="1000" placeholder="${!th?'Type a message...':!open?'Reply window closed':off?'Connect to send':'Type a message...'}" aria-label="Reply to ${esc(name)}" ${canType&&!C.sending?'':'disabled'}>${esc(C.text||'')}</textarea><button type="button" class="wc-send" id="wc_send" ${canType&&!C.sending&&typed?'':'disabled'}>${C.sending?'Sending...':'Send'}</button></div>
+    ${C.res?`<p class="wc-res ${C.res.ok?'ok':'bad'}" id="wc_res">${esc(C.res.msg)}</p>`:''}
+    <p class="sub">${off?'Nothing is sent or queued while offline.':'Sends as '+esc(S.user.name)+' &middot; Sent messages cannot be edited.'}</p></div>`;
+  return`<div class="wc wc-page">${head}${det}<div class="wc-msgs" id="wc_msgs">${msgs}</div>${dock}<button class="wc-back" id="wc_back">&larr; Back to Chats</button></div>`;
+}
+function bindChats(){
+  const W=S.wa,C=W.chat;
+  document.querySelectorAll('[data-wae]').forEach(b=>b.onclick=()=>waEdit(b.dataset.wae));
+  const bk=$('#wc_back');
+  if(bk)bk.onclick=()=>{
+    if(C.view==='thread'){C.view='list';C.th=null;C.cur=null;C.text='';C.res=null;C.sending=false;render();window.scrollTo(0,0);wcListLoad()}
+    else{W.chat=null;render();window.scrollTo(0,0)}
+  };
+  const rt=$('#wc_retry');if(rt)rt.onclick=()=>{C.err='';wcListLoad()};
+  const tr=$('#wc_tretry');if(tr)tr.onclick=()=>wcThreadLoad(C.cur.loan_id);
+  document.querySelectorAll('[data-wco]').forEach(b=>b.onclick=()=>wcOpenThread(b.dataset.wco));
+  const tr2=$('#wc_toreminders');if(tr2)tr2.onclick=()=>{W.chat=null;render();window.scrollTo(0,0)};
+  const ta=$('#wc_ta'),sd=$('#wc_send');
+  if(ta&&sd){
+    const fit=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,96)+'px'};
+    ta.oninput=()=>{C.text=ta.value;sd.disabled=!(C.th&&C.th.window_open&&navigator.onLine&&!C.sending&&ta.value.trim());fit()};
+    fit();sd.onclick=wcSend;
+  }
+  const ms=$('#wc_msgs');
+  if(ms){ms.scrollTop=C.stick?ms.scrollHeight:C.scroll;C.stick=false}
 }
 
 /* ============ expense categories (one list for all districts) ============ */
