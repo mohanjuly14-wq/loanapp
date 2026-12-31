@@ -833,7 +833,7 @@ function collectView(closed){
       try{
         const lnk=linkedLoans_(S.db,l.loan_id);
         const openLnk=lnk.filter(x=>x.status==='open');
-        linkedMap[l.loan_id]={count:lnk.length+1,totalBal:l.balance+openLnk.reduce((sum,x)=>sum+x.balance,0)};
+        linkedMap[l.loan_id]={count:(l.status==='open'?1:0)+openLnk.length,totalBal:(l.status==='open'?l.balance:0)+openLnk.reduce((sum,x)=>sum+x.balance,0)};
       }catch(e){
         linkedMap[l.loan_id]={count:1,totalBal:l.balance};
       }
@@ -1667,9 +1667,11 @@ function historyView(closed){
   const canLink=canStaff_(S.db,S.user,'staff_link_accounts');
 
   const openLinked=(h.linked||[]).filter(x=>x.status==='open');
-  const totBal=h.balance+openLinked.reduce((s,x)=>s+x.balance,0);
-  const linkBanner=(h.linked&&h.linked.length)?`<div class="card" style="background:#F1EFEA;border-color:#E2DDD5;padding:8px 12px;margin:8px 0;display:flex;align-items:center;justify-content:space-between">
-    <span style="font-size:12px;font-weight:600;color:#5F4B32">&#128101; ${h.linked.length+1} Linked Family Accounts · Total Bal ${inr(totBal)}</span>
+  const openCount=(h.status==='open'?1:0)+openLinked.length;
+  const totBal=(h.status==='open'?h.balance:0)+openLinked.reduce((s,x)=>s+x.balance,0);
+  const linkLabel=openCount>1?`&#128101; ${openCount} Linked Family Accounts`:(openCount===1?'Linked to previous loan':'Linked');
+  const linkBanner=(h.linked&&h.linked.length)?`<div class="card" style="background:${openCount>1?'#F1EFEA':'var(--card)'};border-color:${openCount>1?'#E2DDD5':'var(--bd)'};padding:8px 12px;margin:8px 0;display:flex;align-items:center;justify-content:space-between">
+    <span style="font-size:12px;font-weight:${openCount>1?600:400};color:${openCount>1?'#5F4B32':'var(--mut)'}">${linkLabel} · Total Bal ${inr(totBal)}</span>
     ${canLink?'<button type="button" class="sm" id="hlink_btn" style="font-size:11px">Manage</button>':''}
   </div>`:'';
 
@@ -1703,7 +1705,7 @@ function historyView(closed){
       </div>
     </div>
   </div>`).join('');
-  const linkedSec=`<div style="margin-top:16px"><div class="row" style="margin-bottom:6px"><p class="sub" style="margin:0;font-weight:600">Linked Accounts (${(h.linked||[]).length})</p>${canLink?'<button type="button" class="sm" id="hlink_add">+ Link Account</button>':''}</div>${linkedList||'<p class="sub" style="margin:0">No other linked accounts.</p>'}</div>`;
+  const linkedSec=`<div style="margin-top:16px"><div class="row" style="margin-bottom:6px"><p class="sub" style="margin:0;font-weight:600">Linked loans</p>${canLink?'<button type="button" class="sm" id="hlink_add">+ Link Account</button>':''}</div>${linkedList||'<p class="sub" style="margin:0">No other linked accounts.</p>'}</div>`;
 
   return top+`<main><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">${met('Payable',inr(h.payable))}${met('Balance',inr(h.balance))}${met('Weekly',inr(h.weekly_amt))}${met('Paid so far',inr(h.paid))}</div>
   <p class="sub" style="margin:8px 2px">Loan given</p>${given}
