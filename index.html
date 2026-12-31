@@ -396,6 +396,19 @@ body:has(.fsov) .net{display:none}
 .df .opt b{font-size:15px}.df .opt .sub{margin:1px 0 0}
 .df .tick{color:#534AB7;font-weight:700;flex:none}
 .dfdim{opacity:.55;pointer-events:none}
+/* WhatsApp: switch on the customer Edit screen and the admin Reminders screen (prefix wa) */
+.wa-set{border:1px solid rgba(26,127,60,.3);background:var(--okbg);border-radius:10px;padding:10px;margin:10px 0}.wa-set .sub{margin-top:6px}
+.wa-sw{display:inline-flex;align-items:center;gap:7px;border:0;background:none;padding:0;flex:none;font-size:12px;font-weight:700;color:var(--mut)}
+.wa-tr{width:42px;height:24px;border-radius:20px;background:#9098a4;position:relative;display:inline-block;transition:.2s}
+.wa-tr:before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.wa-sw[aria-checked=true]{color:var(--ok)}.wa-sw[aria-checked=true] .wa-tr{background:var(--ok)}.wa-sw[aria-checked=true] .wa-tr:before{left:21px}
+.wa-sw:disabled{opacity:.55}
+.wa-ent{padding:10px 0;border-bottom:1px solid var(--bd)}.wa-ent:last-child{border:0;padding-bottom:0}.wa-ent:first-child{padding-top:0}
+.wa-hint{padding:9px 10px;background:rgba(24,95,165,.12);color:var(--pri);border-radius:8px;font-size:12px;margin:8px 0}
+.wa-warn{padding:9px 10px;background:var(--warnbg);color:var(--warn);border-radius:8px;font-size:13px;margin:0 0 10px}.wa-warn.bad{background:var(--badbg);color:var(--bad)}
+.wa-btns{display:flex;gap:8px;margin-top:12px}.wa-btns button{flex:1}
+.wa-stack{display:grid;gap:8px}
+.wa-card h3{font-size:14px;margin:0 0 8px}
 </style>
 </head>
 <body>
@@ -570,7 +583,7 @@ function restorePlace(pl){
   rebuild();
   if(S.weekSel&&!S.snap.weeks.some(w=>w.week_date===S.weekSel)){S.weekSel=null;rebuild()}
   if(pl.dist&&S.dist!==pl.dist){S.home=true;return}              // that district is gone or inactive: start at the dashboard
-  if(pl.home){S.home=true;S.hs=['maint','cats','perms'].indexOf(pl.hs)>=0?pl.hs:null;return}
+  if(pl.home){S.home=true;S.hs=['maint','cats','perms'].concat(S.user.role==='admin'?['wa']:[]).indexOf(pl.hs)>=0?pl.hs:null;return}
   S.home=false;S.hs=null;
   S.qAll=!!pl.qAll&&pl.tab==='queue';
   S.tab=TABS_OK.indexOf(pl.tab)>=0?pl.tab:'collect';
@@ -1393,6 +1406,9 @@ function opLabel(o){
     case 'categoryAdd':return['Add expense category',o.name];
     case 'categoryRemove':return['Remove expense category',''];
     case 'categoryEdit':return['Edit expense category',o.name||''];
+    case 'waSet':return['WhatsApp '+(o.on?'on':'off')+' · '+nm(o.loan_id),''];
+    case 'waBulk':return[o.on?'WhatsApp on for everyone with a phone':'WhatsApp off for all',''];
+    case 'waWeeklySet':return['Weekly WhatsApp send '+(o.on?'on':'off'),WA_DAYS[o.day]||''];
     case 'reverse':return['Undo payment',''];
     case 'loanStatus':return[(o.status==='closed'?'Close':'Reopen')+' loan · '+nm(o.loan_id),''];
     case 'routeCash':return['Cash in hand · '+((S.db&&S.db.routes.find(r=>r.route_id===o.route_id)||{}).name||o.route_id),inr(o.amount)];
@@ -1408,7 +1424,7 @@ function opLabel(o){
   }return[o.type,''];
 }
 /* ---- queue: one common list for all districts ---- */
-const QG=['districtAdd','districtEdit','categoryAdd','categoryRemove','categoryEdit'];
+const QG=['districtAdd','districtEdit','categoryAdd','categoryRemove','categoryEdit','waBulk'];
 function opDist(o){
   const db=S.db;let rid=o.route_id;
   if(db){
@@ -1753,6 +1769,21 @@ function bindPhones(idp){
   wire();
   return()=>[$('#'+idp+'ph0').value].concat([...box.querySelectorAll('.phx')].map(i=>i.value)).map(telNum).filter(Boolean);
 }
+/* WhatsApp service switch on the customer Edit screen (admin only; staged, saved with Save changes) */
+function waEditBlock(on){
+  return`<section class="wa-set" id="wa_blk"><div class="row"><b>WhatsApp service</b><button type="button" class="wa-sw" id="e_wa" role="switch" aria-checked="${on}" aria-label="WhatsApp service"><span id="e_wat">${on?'ON':'OFF'}</span><span class="wa-tr"></span></button></div><p class="sub" id="e_wam"></p><p class="sub" id="e_wan"></p></section>`;
+}
+function waBindEdit(readPh,get,set){
+  const sw=$('#e_wa');if(!sw)return;
+  const show=()=>{const on=get(),n=readPh()[0];sw.setAttribute('aria-checked',on);$('#e_wat').textContent=on?'ON':'OFF';
+    $('#e_wam').textContent=on?'Reminders and chatbot replies are on.':'No reminders or loan replies until switched on.';
+    $('#e_wan').textContent=n?'Uses '+n+'.':'No phone number yet. Add one above to switch this on.'};
+  sw.onclick=()=>{
+    if(!get()&&!readPh().length){$('#e_e').textContent='Add a phone number first. WhatsApp needs a number to send to.';return}
+    $('#e_e').textContent='';set(!get());show()};
+  const p0=$('#e_ph0');if(p0)p0.addEventListener('input',show);
+  show();
+}
 function editModal(id,focusPhone){
   const h=loanHistory_(S.db,id||S.hist.loan_id),sn=S.snap;
   /* Admin also sees the money values the loan was entered with. A loan from the Excel import has no stored row (h.stored is null): it gets only loan amount, interest and weekly. */
@@ -1760,6 +1791,7 @@ function editModal(id,focusPhone){
   const routeSel=`<select id="e_r">${sn.routes.map(r=>`<option value="${r.route_id}" ${r.route_id===h.route_id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
   const P0=st?st.adapu:h.suggest_principal,I0=Math.round((h.payable-P0)*100)/100;
   /* Already accounted earlier (admin): a loan entered in the app can be ticked so its loan amount and charge leave that week's cash book; the date the loan was given can be set */
+  const waL=(S.db.loans||[]).find(x=>x.loan_id===h.loan_id),waOn0=!!(waL&&waOn_(waL));
   const accOn=!!(st&&st.accounted),sd=h.start_date||'',dtVal=(!accOn&&st&&sd===st.week_date)?prevWeek(sd):sd;
   const accBlock=adm?(st?`<div class="tk${accOn?' on':''}" id="e_tk"><span class="bx">${accOn?'✓':''}</span><span><b>Already accounted earlier<span class="adm">admin</span></b><small>Loan given in an earlier week, money already in the books</small></span></div><div id="e_dtb" style="display:${accOn?'':'none'}"><label>Loan given on (date)</label><input type="date" id="e_dt" value="${esc(dtVal)}"></div>`:`<label>Loan given on (date)</label><input type="date" id="e_dt" value="${esc(sd)}">`):'';
   const m=document.createElement('div');m.className='modal';
@@ -1774,6 +1806,7 @@ function editModal(id,focusPhone){
   :`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label>Weekly amount</label><input id="e_w" inputmode="numeric" value="${h.weekly_amt}"></div>
   <div><label>Route</label>${routeSel}</div></div>`}
   ${phoneFields('e_',h.phones)}
+  ${adm?waEditBlock(waOn0):''}
   <p class="sub" style="margin-top:10px">${adm?'Payments are not editable here. Admin can undo a payment from the history.':'Loan amount, payable and payments are not editable here. Admin can undo a payment from the history.'}</p>
   <div class="err" id="e_e"></div>
   <div class="row" style="margin-top:12px"><button id="e_x" style="flex:1">Cancel</button><button class="pri" id="e_s" style="flex:1">Save changes</button></div></div>`;
@@ -1792,6 +1825,8 @@ function editModal(id,focusPhone){
       etk.onclick=()=>{acc=!acc;$('#e_e').textContent='';show()};show()}
   }
   const readPh=bindPhones('e_');
+  let waSel=waOn0;
+  if(adm)waBindEdit(readPh,()=>waSel,v=>{waSel=v});
   if(focusPhone){const p=$('#e_ph0');if(p)setTimeout(()=>{try{p.focus()}catch(e){}},50)}
   $('#e_x').onclick=()=>m.remove();
   $('#e_s').onclick=async()=>{
@@ -1820,9 +1855,16 @@ function editModal(id,focusPhone){
         if(f.charge_mode!==st.charge_mode)op.charge_mode=f.charge_mode;
       }
     }
-    if(Object.keys(op).length<3){m.remove();toast('No changes to save');return}
-    if(await tryOp(op,'Details saved'))m.remove();
-    else $('#e_e').textContent=S.toast;
+    const waCh=adm&&waSel!==waOn0;
+    if(waCh&&waSel&&!ph.length){$('#e_e').textContent='Add a phone number first. WhatsApp needs a number to send to.';return}
+    const hasOp=Object.keys(op).length>=3;
+    if(!hasOp&&!waCh){m.remove();toast('No changes to save');return}
+    let ok=true;
+    if(hasOp)ok=await tryOp(op,'Details saved');
+    if(!ok){$('#e_e').textContent=S.toast;return}
+    if(waCh)await tryOp({type:'waSet',loan_id:h.loan_id,on:waSel},hasOp?'Details saved · WhatsApp '+(waSel?'on':'off'):'WhatsApp '+(waSel?'on':'off'));
+    m.remove();
+    waAfterEdit();
   };
 }
 
@@ -2215,7 +2257,8 @@ const ICONS={
  grip:'<circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/>',
  gear:'<path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14 3h-4l-.6 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-.9c.6.5 1.3.9 2 1.2L10 21h4l.6-2.6c.7-.3 1.4-.7 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/>',
  out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
- home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>'
+ home:'<path d="M3 11l9-8 9 8M5 10v10h14V10"/>',
+ wa:'<path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.4A8 8 0 1 1 21 12z"/><path d="M9.5 9c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-1.8-1.8l.8-1-1-2z"/>'
 };
 const ic=(k,c,sz)=>`<svg width="${sz||24}" height="${sz||24}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
 const LOGO='<svg width="42" height="42" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#185FA5"/><circle cx="20" cy="20" r="11" fill="none" stroke="#FAC775" stroke-width="2.5"/><path d="M15 14h10M15 18h10M16 14c5 0 5 7 0 7h-1l6 6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -2344,6 +2387,7 @@ function dashboardView(){
   if(S.hs==='maint')return maintView();
   if(S.hs==='cats')return catsView();
   if(S.hs==='perms')return permsView();
+  if(S.hs==='wa'&&S.user.role==='admin')return waPage();
   const ds=S.dash||[],admin=S.user.role==='admin',sel=selId();
   const hr=new Date().getHours(),gr=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
   const scope=sel?ds.filter(d=>d.district_id===sel):ds;
@@ -2392,6 +2436,7 @@ function dashboardView(){
    ${tile('perms','gear','#FBEAF0','#A32D2D','Permissions','Staff permissions')}
    ${tile('report','report','#E1F5EE','#0F6E56','Report',esc(selName))}
    ${tile('maint','pin','#FAEEDA','#854F0B','Districts','Manage routes')}
+   ${tile('wa','wa','#E1F5EE','#0F6E56','Reminders','WhatsApp reminders and chatbot',true)}
   </div>`:''}
   <div class="sy"><div><span class="sub" style="margin:0">Last sync · <span class="appv">${window.APPV||''}</span></span><div style="font-size:13px;font-weight:600">${esc(syncTxt)}</div></div>${(pend||fail)?`<button class="chip ${fail?'bad':'warn'}" data-go="queue" style="cursor:pointer">${pend?pend+' waiting to upload':''}${pend&&fail?' · ':''}${fail?fail+' rejected':''}</button>`:'<span class="chip ok">Up to date</span>'}</div></main>
   <nav class="hbar"><button class="on">${ic('collect','#085041',20)}Home</button><button data-go="queue">${ic('sync','#3B6D11',20)}Queue${pend+fail?' ('+(pend+fail)+')':''}</button><button id="lo">${ic('out','currentColor',20)}Sign out</button></nav>`;
@@ -2406,6 +2451,7 @@ function pickDist(title,fn){
 }
 function bindDashboard(){
   if(S.hs==='perms'){bindPerms();return}
+  if(S.hs==='wa'&&S.user.role==='admin'){bindWa();return}
   if(S.hs==='maint'||S.hs==='cats'){bindMaint();return}
   document.querySelectorAll('.dc').forEach(b=>b.onclick=e=>{
     if(e.target.closest('[data-open]')){enterDist(b.dataset.d);return}
@@ -2440,6 +2486,7 @@ function bindDashboard(){
   const go=(title,fn)=>{const id=selId();if(id)fn(id);else pickDist(title,fn)};
   document.querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{
     const k=b.dataset.qa;
+    if(k==='wa'){if(S.user.role==='admin')waOpen();return}
     if(k==='maint'||k==='cats'||k==='perms'){S.hs=k;render();window.scrollTo(0,0);return}
     if(k==='report'){toast('Report: coming soon');return}
     if(k==='loan')return go('New loan',id=>{switchDist(id,true);S.home=false;S.tab='collect';S.nlPick=true;render();newLoanModal()});
@@ -2491,6 +2538,169 @@ function bindPerms(){
       }
     };
   });
+}
+
+/* ============ WhatsApp: Reminders screen (admin only) ============
+   The list, preview, send and weekly switch are asked of the server (api, needs signal, never queued).
+   The on/off switches (waSet, waBulk) are normal queued ops. Plan: docs/whatsapp-chatbot-plan.md, mockup/whatsapp-reminders.html */
+const WA_DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const WA_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+S.wa=S.wa||{data:null,loading:false,err:'',review:null,res:null,sending:false,wk:null,wkEdit:false,wkBusy:false};
+const waD=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));return m?m[3]+' '+WA_MON[+m[2]-1]+' '+m[1]:String(iso||'')};
+const waRup=v=>{const n=Number(v);return'&#8377;'+(isNaN(n)?esc(v):inr(n))};
+const waRedraw=()=>{if(S.home&&S.hs==='wa'&&S.user&&S.user.role==='admin')render()};
+const WA_OFFLINE='You are offline. Sending and the weekly setting need an internet connection, so nothing was sent or saved.';
+function waOpen(){const W=S.wa;W.review=null;W.res=null;W.sending=false;W.err='';S.hs='wa';render();window.scrollTo(0,0)}
+function waNeed(){const W=S.wa;if(!W.data&&!W.loading&&!W.err&&navigator.onLine)setTimeout(waLoad,0)}
+async function waLoad(){
+  const W=S.wa;if(!S.user||S.user.role!=='admin'||W.loading)return;
+  if(!navigator.onLine){waRedraw();return}
+  W.loading=true;W.err='';waRedraw();
+  try{const j=await api('waRemindList',{limit:50});W.data=j;W.wk={on:!!(j.weekly&&j.weekly.on),day:j.weekly&&j.weekly.day>=0?j.weekly.day:0};W.wkEdit=false}
+  catch(e){W.err=e.message}
+  W.loading=false;waRedraw();
+}
+/* wait (a few seconds at most) until the queued switch ops have gone to the server, so the list read next shows them */
+async function waFlush(){
+  if(!navigator.onLine)return;
+  for(let i=0;i<8;i++){
+    await refreshQueue();
+    if(!S.queue.some(o=>!o.failed))return;
+    if(!S.busy)await syncNow(false);
+    await new Promise(r=>setTimeout(r,S.busy?700:300));
+  }
+}
+async function waAfterEdit(){
+  if(!(S.home&&S.hs==='wa'))return;
+  await waFlush();
+  await waLoad();
+  const r=S.wa.review;if(r&&!S.wa.res&&navigator.onLine)waReview(r.ch,true);
+}
+function waEdit(id){
+  const l=(S.db.loans||[]).find(x=>x.loan_id===id);
+  if(!l){toast('Customer not found');return}
+  const r=(S.db.routes||[]).find(x=>x.route_id===l.route_id);
+  if(r)switchDist(r.district_id||'D1',true);   // the Edit screen lists the routes of the current district
+  editModal(id);
+}
+function waHead(title,sub){
+  return`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0"><span style="width:42px;height:42px;border-radius:13px;background:#E1F5EE;display:flex;align-items:center;justify-content:center;flex:none">${ic('wa','#0F6E56',26)}</span><div><h1>${title}</h1><p class="sub">${sub}</p></div></div></div></header>`;
+}
+const waNav=(id,label,icon)=>`<nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="${id}" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${icon?ic('home','#085041',22):''}${label}</button></nav>`;
+function waPage(){
+  const W=S.wa;
+  if(W.res)return waResultPage();
+  if(W.review)return waReviewPage();
+  waNeed();
+  const d=W.data,off=!navigator.onLine,loans=S.db.loans||[];
+  const exists=id=>loans.some(l=>l.loan_id===id);
+  let body='';
+  if(!d){
+    body=`<div class="card"><p class="sub" style="margin:0">${W.loading?'Loading...':off?'Reminders need an internet connection to load.':esc(W.err||'Loading...')}</p>${W.err&&!W.loading?'<button class="sm" id="wa_retry" style="margin-top:8px">Try again</button>':''}</div>`;
+  }else{
+    const rows=d.items.map(it=>`<div class="wa-ent"><div class="row"><b>${esc(it.customer)} <small class="sub">&middot; ${esc(it.loan_id)}</small></b><span class="chip ok">ON</span></div>
+      <div class="row" style="margin-top:5px"><span><b>${waRup(it.can_send?it.amount:it.weekly_amt)}</b> <small class="sub">&middot; ${it.due_text?'Due '+esc(it.due_text):'No due date'}</small>${it.can_send?'':`<br><small class="sub" style="color:var(--warn)">Not sent: ${esc(it.skip)}</small>`}</span>
+      <span><button class="sm" data-wae="${esc(it.loan_id)}">Edit</button> <button class="sm pri" data-was="${esc(it.loan_id)}" ${it.can_send?'':'disabled'}>Send</button></span></div></div>`).join('');
+    const wk=W.wk||{on:false,day:0},sv=d.weekly||{},dirty=wk.on!==!!sv.on||wk.day!==(sv.day>=0?sv.day:0);
+    const lr=sv.last_result;
+    const hist=(d.history||[]).map(h=>`<div class="wa-ent"><div class="row"><b>${esc(h.customer||h.loan_id)} &middot; ${h.amount!==''?waRup(h.amount):''}</b><span class="chip ${h.ok?'ok':'bad'}">${h.ok?'Accepted':'Failed'}</span></div>
+      <p class="sub">${esc(waD(h.time))} &middot; ${esc(String(h.time||'').slice(11,16))} &middot; ${h.sent_by==='auto'?'Automatic weekly':esc(h.sent_by||'')}<br>${h.due?'Due '+esc(h.due)+' &middot; ':''}${esc(h.loan_id)}${h.ok?'':'<br>'+esc(String(h.status||'').replace(/^failed:\s*/,''))}</p>
+      ${exists(h.loan_id)?`<button class="sm" data-wae="${esc(h.loan_id)}">Edit customer</button>`:''}</div>`).join('');
+    body=`<div class="card wa-card"><div class="row"><h3>WhatsApp customers</h3><span class="chip ok">${d.on_count} on</span></div>
+      <p class="sub" style="margin:0 0 8px">Weekly reminder amount &middot; Next due date</p>
+      ${rows||'<p class="sub" style="margin:0">Nobody is switched on yet. Use the button below, or the switch on a customer\'s Edit screen.</p>'}</div>
+    <div class="card wa-card"><h3>Customer switches</h3><div class="wa-stack"><button id="wa_on">Turn on for everyone with a phone</button><button id="wa_off">Turn off for all</button></div>
+      <p class="sub" style="margin-top:8px">Existing customers start OFF. Customers without a phone stay off.</p></div>
+    <div class="wa-hint">Sending needs an internet connection.<br>Send shows the message before anything is sent.</div>
+    <div class="card wa-card"><div class="row"><h3 style="margin:0">Automatic weekly send</h3><button type="button" class="wa-sw" id="wa_wsw" role="switch" aria-checked="${wk.on}" aria-label="Automatic weekly send"><span>${wk.on?'ON':'OFF'}</span><span class="wa-tr"></span></button></div>
+      <p class="sub" style="margin-top:8px">${wk.on?'Reminders go out by themselves on the day below.':'OFF by default. No automatic messages.'}</p>
+      <div class="row" style="margin-top:10px"><b>Weekly schedule</b><button class="sm" id="wa_wedit">${W.wkEdit?'Done':'Edit'}</button></div>
+      <label for="wa_day">Send on (when enabled)</label><select id="wa_day" ${W.wkEdit?'':'disabled'}>${WA_DAYS.map((n,i)=>`<option value="${i}" ${i===wk.day?'selected':''}>${n}</option>`).join('')}</select>
+      <p class="sub" style="margin-top:8px">Edit the day, then save the setting. Only customers switched on receive reminders.</p>
+      ${lr?`<p class="sub">Last automatic send: ${esc(waD(lr.at))} &middot; ${lr.sent} sent, ${lr.failed} failed, ${lr.skipped} skipped${lr.error?' &middot; '+esc(lr.error):''}</p>`:''}
+      <div class="wa-btns"><button class="pri" id="wa_wsave" ${dirty&&!W.wkBusy?'':'disabled'}>${W.wkBusy?'Saving...':'Save setting'}</button></div></div>
+    <div class="card wa-card"><h3>Sent history</h3><p class="sub" style="margin:0 0 8px">Latest first</p>${hist||'<p class="sub" style="margin:0">Nothing sent yet.</p>'}
+      <p class="sub" style="margin-top:10px">Accepted does not mean delivered. Sent history cannot be edited or recalled.</p></div>`;
+  }
+  return waHead('Reminders','All districts &middot; '+esc(S.user.name)+(off?' &middot; Offline':''))+`<main>${off?`<div class="wa-warn">${esc(WA_OFFLINE)}</div>`:''}${body}</main>`+waNav('pback','Home',true);
+}
+function waReviewPage(){
+  const W=S.wa,r=W.review,p=r.pv,off=!navigator.onLine;
+  let body;
+  if(r.loading)body='<div class="card"><p class="sub" style="margin:0">Preparing the messages...</p></div>';
+  else if(!p)body=`<div class="card"><p class="err" style="margin:0">${esc(r.err||'Could not prepare the messages')}</p></div>`;
+  else{
+    const one=r.ch.loan_ids&&r.ch.loan_ids.length===1?r.ch.loan_ids[0]:'';
+    body=`<div class="card wa-card"><h3>Check before sending</h3><div class="row"><span>Recipients</span><b>${p.count} ${p.count===1?'customer':'customers'}</b></div>
+      ${p.samples.map(s=>`<p class="sub" style="margin-top:8px">${esc(s.customer)} &middot; +${esc(s.phone)}</p><div class="wa-hint" style="margin:6px 0 4px">${esc(s.text)}</div>`).join('')}
+      ${p.count>3?`<p class="sub">and ${p.count-3} more with the same wording</p>`:''}
+      ${p.skipped.length?`<p class="sub" style="margin-top:8px;color:var(--warn)">Not sent: ${p.skipped.slice(0,5).map(x=>esc((x.customer||x.loan_id)+' ('+x.reason+')')).join(', ')}${p.skipped.length>5?' and '+(p.skipped.length-5)+' more':''}</p>`:''}
+      <p class="sub" style="margin-top:8px">Template: ${esc(p.template.name)} &middot; ${p.template.lang==='en'?'English':esc(p.template.lang)}<br>${esc(p.note||'')}</p>
+      ${one&&(S.db.loans||[]).some(l=>l.loan_id===one)?`<button class="sm" id="wa_pedit" data-wae="${esc(one)}" style="margin-top:10px">Edit customer</button>`:''}</div>
+    <div class="card"><p style="margin:0 0 4px">A sent message cannot be recalled.</p><p class="sub" style="margin:0">Confirm only after checking the name, amount and due date.</p>
+      ${r.err?`<p class="err">${esc(r.err)}</p>`:''}
+      <div class="wa-btns"><button id="wa_cancel">Cancel</button><button class="pri" id="wa_go" ${p.count&&!W.sending?'':'disabled'}>${W.sending?'Sending...':'Send '+p.count+(p.count===1?' reminder':' reminders')}</button></div></div>`;
+  }
+  return waHead('Review reminder','Admin &middot; Send preview')+`<main>${off?`<div class="wa-warn">${esc(WA_OFFLINE)}</div>`:''}${body}</main>`+waNav('wa_back','&larr; Back to Reminders',false);
+}
+function waResultPage(){
+  const W=S.wa,j=W.res,bad=(j.results||[]).filter(x=>x.status!=='sent');
+  return waHead('Reminder result','Admin &middot; Send finished')+`<main>
+  <div class="card wa-card"><h3>Result</h3>
+  <div class="row"><span>Sent (accepted by WhatsApp)</span><b class="cr" id="wa_rs">${j.sent}</b></div>
+  <div class="row" style="margin-top:4px"><span>Failed</span><b class="${j.failed?'dr':''}" id="wa_rf">${j.failed}</b></div>
+  <div class="row" style="margin-top:4px"><span>Skipped</span><b id="wa_rk">${j.skipped}</b></div>
+  ${j.partial?'<p class="wa-warn" style="margin-top:10px">The time limit was reached. Open Reminders and send again for the customers listed as skipped.</p>':''}
+  <p class="sub" style="margin-top:8px">Accepted does not mean delivered.</p></div>
+  ${bad.length?`<div class="card wa-card"><h3>Not sent</h3>${bad.map(x=>`<div class="wa-ent"><div class="row"><b>${esc(x.customer||x.loan_id)}</b><span class="chip ${x.status==='failed'?'bad':''}">${esc(x.status==='failed'?'Failed':'Skipped')}</span></div><p class="sub">${esc(String(x.reason||'').replace(/^failed:\s*/,''))}</p></div>`).join('')}</div>`:''}
+  </main>`+waNav('wa_back','&larr; Back to Reminders',false);
+}
+async function waReview(ch,quiet){
+  const W=S.wa;
+  if(!navigator.onLine){toast(WA_OFFLINE);return}
+  W.review={ch:ch,pv:null,err:'',loading:true};W.res=null;W.sending=false;render();window.scrollTo(0,0);
+  try{const j=await api('waRemindPreview',ch);if(W.review&&W.review.ch===ch)W.review.pv=j}
+  catch(e){if(W.review&&W.review.ch===ch)W.review.err=e.message}
+  if(W.review&&W.review.ch===ch)W.review.loading=false;
+  render();
+}
+async function waSend(){
+  const W=S.wa,r=W.review;if(!r||!r.pv||W.sending)return;
+  if(!navigator.onLine){toast(WA_OFFLINE);return}
+  W.sending=true;r.err='';render();
+  try{const j=await api('waRemindSend',r.ch);W.res=j;W.review=null;W.data=null}
+  catch(e){r.err=e.message+' Some messages may already have gone out: check the Sent history before sending again.'}
+  W.sending=false;render();
+}
+async function waBulk(on){
+  const W=S.wa;
+  if(!confirm(on?'Turn WhatsApp ON for everyone who has a phone number?\n\nThey will get reminders and chatbot replies.':'Turn WhatsApp OFF for all customers?\n\nNo reminders or chatbot replies until switched on again.'))return;
+  if(await tryOp({type:'waBulk',on:on},on?'WhatsApp switched on for everyone with a phone':'WhatsApp switched off for all')){
+    await waFlush();waLoad();
+  }
+}
+async function waWeeklySave(){
+  const W=S.wa,wk=W.wk;if(!wk||W.wkBusy)return;
+  if(!navigator.onLine){toast(WA_OFFLINE);return}
+  W.wkBusy=true;render();
+  try{const j=await api('waWeeklySet',{on:wk.on,day:wk.day});W.data.weekly=j.weekly;W.wk={on:!!j.weekly.on,day:j.weekly.day};W.wkEdit=false;W.wkBusy=false;toast(j.weekly.on?'Weekly send is ON for '+WA_DAYS[j.weekly.day]:'Weekly send is OFF');return}
+  catch(e){W.wkBusy=false;toast(e.message)}
+}
+function bindWa(){
+  const W=S.wa;
+  const pb=$('#pback');if(pb)pb.onclick=goHome;
+  const bk=$('#wa_back');if(bk)bk.onclick=()=>{W.review=null;W.res=null;W.sending=false;waLoad();render();window.scrollTo(0,0)};
+  const ca=$('#wa_cancel');if(ca)ca.onclick=()=>bk&&bk.click();
+  const rt=$('#wa_retry');if(rt)rt.onclick=()=>{W.err='';waLoad()};
+  document.querySelectorAll('[data-wae]').forEach(b=>b.onclick=()=>waEdit(b.dataset.wae));
+  document.querySelectorAll('[data-was]').forEach(b=>b.onclick=()=>waReview({loan_ids:[b.dataset.was]}));
+  const on=$('#wa_on');if(on)on.onclick=()=>waBulk(true);
+  const of=$('#wa_off');if(of)of.onclick=()=>waBulk(false);
+  const sw=$('#wa_wsw');if(sw)sw.onclick=()=>{W.wk.on=!W.wk.on;render()};
+  const ed=$('#wa_wedit');if(ed)ed.onclick=()=>{W.wkEdit=!W.wkEdit;render()};
+  const dy=$('#wa_day');if(dy)dy.onchange=()=>{W.wk.day=Number(dy.value);render()};
+  const sv=$('#wa_wsave');if(sv)sv.onclick=waWeeklySave;
+  const go=$('#wa_go');if(go)go.onclick=waSend;
 }
 
 /* ============ expense categories (one list for all districts) ============ */
