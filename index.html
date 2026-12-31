@@ -853,9 +853,8 @@ function collectView(closed){
   if(q){
     list=list.filter(l=>!l.inactive).concat(list.filter(l=>l.inactive)); // search stays flat and unchanged
   }else{
-    let groups=routeLoanGroups(list,routeLinks);
-    // Mixed groups follow their active members; only wholly inactive groups go last.
-    groups=groups.filter(g=>g.some(l=>!l.inactive)).concat(groups.filter(g=>g.every(l=>l.inactive)));
+    // Inactive customers always go to the very bottom (grouped only with each other); linked groups are built from active loans only.
+    let groups=routeLoanGroups(list.filter(l=>!l.inactive),routeLinks).concat(routeLoanGroups(list.filter(l=>l.inactive),routeLinks));
     groups.forEach(g=>{if(g.length>1)g.forEach(l=>linkedIds.add(l.loan_id))});
     list=groups.flat().filter(l=>visibleIds.has(l.loan_id));
   }
@@ -1018,13 +1017,13 @@ function bindUpdated(){
 /* Keep the saved draft flat. Grouping on screen alone must never enable Save. */
 function reorderBlocks(){
   const R=S.reord,all=S.snap.loans.filter(l=>l.route_id===R.route);
-  const groups=routeLoanGroups(all);
+  const groups=routeLoanGroups(all.filter(l=>!l.inactive));
   if(R.blockOrder){
     const rank=new Map(R.blockOrder.map((id,i)=>[id,i]));
     const first=g=>Math.min(...g.map(l=>rank.has(l.loan_id)?rank.get(l.loan_id):Infinity));
     groups.sort((a,b)=>first(a)-first(b));
   }
-  return groups.filter(g=>g.some(l=>!l.inactive)).concat(groups.filter(g=>g.every(l=>l.inactive)));
+  return groups.concat(routeLoanGroups(all.filter(l=>l.inactive))); // inactive customers always stay at the bottom
 }
 function moveReorderBlock(id,targetId){
   const R=S.reord,groups=reorderBlocks(),group=groups.find(g=>g.some(l=>l.loan_id===id));
@@ -1054,7 +1053,7 @@ function reorderPage(){
   const tile=`<span style="width:42px;height:42px;border-radius:13px;background:#E6F1FB;display:flex;align-items:center;justify-content:center;flex:none">${ic('sort','#185FA5',26)}</span>`;
   const head=`<header><div class="row"><div style="display:flex;align-items:center;gap:10px;min-width:0">${tile}<div><h1>Customer order</h1><p class="sub">${esc(rt?rt.name:'')} · ${all.length} customers · ${esc(S.user.name)}${S.online?'':' · Offline'}</p></div></div></div></header>`;
   const home=`<nav class="hbar" style="grid-template-columns:minmax(0,1fr)"><button class="on" id="rohome" style="flex-direction:row;justify-content:center;gap:8px;padding:12px 0;font-size:14px;border:1.5px solid #0F6E56">${ic('home','#085041',22)}Home</button></nav>`;
-  return head+`<main><p class="sub" style="margin:4px 0 10px">Drag a grip or tap move to top: linked loans move together. Mixed groups stay with their active loan; wholly inactive groups stay last. Showing links together does not change the saved order. Nothing is saved until you tap Save order.</p>
+  return head+`<main><p class="sub" style="margin:4px 0 10px">Drag a grip or tap move to top: linked loans move together. Inactive customers always stay at the bottom. Showing links together does not change the saved order. Nothing is saved until you tap Save order.</p>
   <div id="ro_list">${rows||'<p class="sub" style="text-align:center;padding:16px">No active customers on this route.</p>'}</div>${offRows}
   <div class="roact"><button id="ro_x" style="flex:1;padding:12px">Cancel</button><button class="pri" id="ro_s" style="flex:1;padding:12px" ${changed?'':'disabled'}>Save order</button></div></main>`+home;
 }
