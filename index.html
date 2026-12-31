@@ -403,6 +403,8 @@ body:has(.fsov) .net{display:none}
 .wa-tr:before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
 .wa-sw[aria-checked=true]{color:var(--ok)}.wa-sw[aria-checked=true] .wa-tr{background:var(--ok)}.wa-sw[aria-checked=true] .wa-tr:before{left:21px}
 .wa-sw:disabled{opacity:.55}
+.wa-noperm{padding:9px 10px;background:var(--warnbg);color:var(--warn);border-radius:8px;font-size:12px;margin:8px 0 0}
+.wa-greyed{opacity:.55}
 .wa-ent{padding:10px 0;border-bottom:1px solid var(--bd)}.wa-ent:last-child{border:0;padding-bottom:0}.wa-ent:first-child{padding-top:0}
 .wa-hint{padding:9px 10px;background:rgba(24,95,165,.12);color:var(--pri);border-radius:8px;font-size:12px;margin:8px 0}
 .wa-warn{padding:9px 10px;background:var(--warnbg);color:var(--warn);border-radius:8px;font-size:13px;margin:0 0 10px}.wa-warn.bad{background:var(--badbg);color:var(--bad)}
@@ -2545,7 +2547,7 @@ function bindPerms(){
    The on/off switches (waSet, waBulk) are normal queued ops. Plan: docs/whatsapp-chatbot-plan.md, mockup/whatsapp-reminders.html */
 const WA_DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const WA_MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-S.wa=S.wa||{data:null,loading:false,err:'',review:null,res:null,sending:false,wk:null,wkEdit:false,wkBusy:false};
+S.wa=S.wa||{data:null,loading:false,err:'',wkErr:'',review:null,res:null,sending:false,wk:null,wkEdit:false,wkBusy:false};
 const waD=iso=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||''));return m?m[3]+' '+WA_MON[+m[2]-1]+' '+m[1]:String(iso||'')};
 const waRup=v=>{const n=Number(v);return'&#8377;'+(isNaN(n)?esc(v):inr(n))};
 const waRedraw=()=>{if(S.home&&S.hs==='wa'&&S.user&&S.user.role==='admin')render()};
@@ -2601,7 +2603,7 @@ function waPage(){
     const rows=d.items.map(it=>`<div class="wa-ent"><div class="row"><b>${esc(it.customer)} <small class="sub">&middot; ${esc(it.loan_id)}</small></b><span class="chip ok">ON</span></div>
       <div class="row" style="margin-top:5px"><span><b>${waRup(it.can_send?it.amount:it.weekly_amt)}</b> <small class="sub">&middot; ${it.due_text?'Due '+esc(it.due_text):'No due date'}</small>${it.can_send?'':`<br><small class="sub" style="color:var(--warn)">Not sent: ${esc(it.skip)}</small>`}</span>
       <span><button class="sm" data-wae="${esc(it.loan_id)}">Edit</button> <button class="sm pri" data-was="${esc(it.loan_id)}" ${it.can_send?'':'disabled'}>Send</button></span></div></div>`).join('');
-    const wk=W.wk||{on:false,day:0},sv=d.weekly||{},dirty=wk.on!==!!sv.on||wk.day!==(sv.day>=0?sv.day:0);
+    const wk=W.wk||{on:false,day:0},sv=d.weekly||{},dirty=wk.on!==!!sv.on||wk.day!==(sv.day>=0?sv.day:0),noPerm=sv.perm===false;
     const lr=sv.last_result;
     const hist=(d.history||[]).map(h=>`<div class="wa-ent"><div class="row"><b>${esc(h.customer||h.loan_id)} &middot; ${h.amount!==''?waRup(h.amount):''}</b><span class="chip ${h.ok?'ok':'bad'}">${h.ok?'Accepted':'Failed'}</span></div>
       <p class="sub">${esc(waD(h.time))} &middot; ${esc(String(h.time||'').slice(11,16))} &middot; ${h.sent_by==='auto'?'Automatic weekly':esc(h.sent_by||'')}<br>${h.due?'Due '+esc(h.due)+' &middot; ':''}${esc(h.loan_id)}${h.ok?'':'<br>'+esc(String(h.status||'').replace(/^failed:\s*/,''))}</p>
@@ -2612,13 +2614,15 @@ function waPage(){
     <div class="card wa-card"><h3>Customer switches</h3><div class="wa-stack"><button id="wa_on">Turn on for everyone with a phone</button><button id="wa_off">Turn off for all</button></div>
       <p class="sub" style="margin-top:8px">Existing customers start OFF. Customers without a phone stay off.</p></div>
     <div class="wa-hint">Sending needs an internet connection.<br>Send shows the message before anything is sent.</div>
-    <div class="card wa-card"><div class="row"><h3 style="margin:0">Automatic weekly send</h3><button type="button" class="wa-sw" id="wa_wsw" role="switch" aria-checked="${wk.on}" aria-label="Automatic weekly send"><span>${wk.on?'ON':'OFF'}</span><span class="wa-tr"></span></button></div>
+    <div class="card wa-card"><div class="row"><h3 style="margin:0">Automatic weekly send</h3><button type="button" class="wa-sw" id="wa_wsw" role="switch" aria-checked="${wk.on}" aria-label="Automatic weekly send" ${noPerm?'disabled':''}><span>${wk.on?'ON':'OFF'}</span><span class="wa-tr"></span></button></div>
+      ${noPerm?'<p class="wa-noperm" id="wa_noperm">Weekly sending needs one-time permission from the owner in Apps Script. The list and Send still work.</p>':''}
       <p class="sub" style="margin-top:8px">${wk.on?'Reminders go out by themselves on the day below.':'OFF by default. No automatic messages.'}</p>
-      <div class="row" style="margin-top:10px"><b>Weekly schedule</b><button class="sm" id="wa_wedit">${W.wkEdit?'Done':'Edit'}</button></div>
-      <label for="wa_day">Send on (when enabled)</label><select id="wa_day" ${W.wkEdit?'':'disabled'}>${WA_DAYS.map((n,i)=>`<option value="${i}" ${i===wk.day?'selected':''}>${n}</option>`).join('')}</select>
+      <div class="row" style="margin-top:10px"><b>Weekly schedule</b><button class="sm" id="wa_wedit" ${noPerm?'disabled':''}>${W.wkEdit?'Done':'Edit'}</button></div>
+      <label for="wa_day">Send on (when enabled)</label><select id="wa_day" ${W.wkEdit&&!noPerm?'':'disabled'}>${WA_DAYS.map((n,i)=>`<option value="${i}" ${i===wk.day?'selected':''}>${n}</option>`).join('')}</select>
       <p class="sub" style="margin-top:8px">Edit the day, then save the setting. Only customers switched on receive reminders.</p>
       ${lr?`<p class="sub">Last automatic send: ${esc(waD(lr.at))} &middot; ${lr.sent} sent, ${lr.failed} failed, ${lr.skipped} skipped${lr.error?' &middot; '+esc(lr.error):''}</p>`:''}
-      <div class="wa-btns"><button class="pri" id="wa_wsave" ${dirty&&!W.wkBusy?'':'disabled'}>${W.wkBusy?'Saving...':'Save setting'}</button></div></div>
+      ${W.wkErr?`<p class="wa-warn bad" id="wa_wkerr" style="margin:10px 0 0">${esc(W.wkErr)}</p>`:''}
+      <div class="wa-btns"><button class="pri" id="wa_wsave" ${dirty&&!W.wkBusy&&!noPerm?'':'disabled'}>${W.wkBusy?'Saving...':'Save setting'}</button></div></div>
     <div class="card wa-card"><h3>Sent history</h3><p class="sub" style="margin:0 0 8px">Latest first</p>${hist||'<p class="sub" style="margin:0">Nothing sent yet.</p>'}
       <p class="sub" style="margin-top:10px">Accepted does not mean delivered. Sent history cannot be edited or recalled.</p></div>`;
   }
@@ -2682,9 +2686,9 @@ async function waBulk(on){
 async function waWeeklySave(){
   const W=S.wa,wk=W.wk;if(!wk||W.wkBusy)return;
   if(!navigator.onLine){toast(WA_OFFLINE);return}
-  W.wkBusy=true;render();
+  W.wkBusy=true;W.wkErr='';render();
   try{const j=await api('waWeeklySet',{on:wk.on,day:wk.day});W.data.weekly=j.weekly;W.wk={on:!!j.weekly.on,day:j.weekly.day};W.wkEdit=false;W.wkBusy=false;toast(j.weekly.on?'Weekly send is ON for '+WA_DAYS[j.weekly.day]:'Weekly send is OFF');return}
-  catch(e){W.wkBusy=false;toast(e.message)}
+  catch(e){W.wkBusy=false;W.wkErr=e.message;toast(e.message);render()}
 }
 function bindWa(){
   const W=S.wa;
@@ -2696,7 +2700,7 @@ function bindWa(){
   document.querySelectorAll('[data-was]').forEach(b=>b.onclick=()=>waReview({loan_ids:[b.dataset.was]}));
   const on=$('#wa_on');if(on)on.onclick=()=>waBulk(true);
   const of=$('#wa_off');if(of)of.onclick=()=>waBulk(false);
-  const sw=$('#wa_wsw');if(sw)sw.onclick=()=>{W.wk.on=!W.wk.on;render()};
+  const sw=$('#wa_wsw');if(sw)sw.onclick=()=>{W.wk.on=!W.wk.on;W.wkErr='';render()};
   const ed=$('#wa_wedit');if(ed)ed.onclick=()=>{W.wkEdit=!W.wkEdit;render()};
   const dy=$('#wa_day');if(dy)dy.onchange=()=>{W.wk.day=Number(dy.value);render()};
   const sv=$('#wa_wsave');if(sv)sv.onclick=waWeeklySave;
