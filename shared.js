@@ -238,14 +238,18 @@ function dashboard_(db, user) {
 function linkedLoans_(db, loanId) {
   const cur = (db.loans || []).filter(function (x) { return x.loan_id === loanId; })[0];
   if (!cur) return [];
-  const p = cleanPhone_(cur.phone);
   const name = String(cur.customer || '').trim().toLowerCase();
   const rid = cur.route_id;
   const lid = String(cur.link_id || '').trim();
+  // a link_id starting with NONE means "explicitly unlinked": never linked to anything
+  if (/^NONE/i.test(lid)) return [];
   return (db.loans || []).filter(function (l) {
     if (l.loan_id === loanId) return false;
-    if (lid && l.link_id && String(l.link_id).trim() === lid) return true;
-    if (p && cleanPhone_(l.phone) === p) return true;
+    const ol = String(l.link_id || '').trim();
+    if (/^NONE/i.test(ol)) return false;
+    if (lid && ol === lid) return true;
+    // same name in same route, only when neither has a manual link_id of its own that differs
+    if (lid || ol) return false;
     if (name && rid && String(l.customer || '').trim().toLowerCase() === name && l.route_id === rid) return true;
     return false;
   }).map(function (l) {
@@ -881,12 +885,19 @@ function applyOp_(db, op, user, at) {
     const l1 = loanOf(op.loan_id);
     if (!l1) throw new Error('Loan not found');
     if (op.unlink) {
-      l1.link_id = '';
-      fx.push({ t: 'loanEdit', loan_id: l1.loan_id, vals: { link_id: '' } });
+      l1.link_id = 'NONE_' + l1.loan_id;
+      fx.push({ t: 'loanEdit', loan_id: l1.loan_id, vals: { link_id: l1.link_id } });
+      if (op.target_loan_id) {
+        const l2 = loanOf(op.target_loan_id);
+        if (!l2) throw new Error('Target loan not found');
+        l2.link_id = 'NONE_' + l2.loan_id;
+        fx.push({ t: 'loanEdit', loan_id: l2.loan_id, vals: { link_id: l2.link_id } });
+      }
     } else {
       const l2 = loanOf(op.target_loan_id);
       if (!l2) throw new Error('Target loan not found');
-      const grp = l1.link_id || l2.link_id || ('G-' + l1.loan_id);
+      const real = function (v) { v = String(v || '').trim(); return v && !/^NONE/i.test(v) ? v : ''; };
+      const grp = real(l1.link_id) || real(l2.link_id) || ('G-' + l1.loan_id);
       l1.link_id = grp;
       l2.link_id = grp;
       fx.push({ t: 'loanEdit', loan_id: l1.loan_id, vals: { link_id: grp } });
