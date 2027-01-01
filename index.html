@@ -456,7 +456,7 @@ body:has(.fsov) .net{display:none}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=53"></script>
+<script src="shared.js?v=54"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -1515,6 +1515,7 @@ function opLabel(o){
     case 'loanStatus':return[(o.status==='closed'?'Close':'Reopen')+' loan · '+nm(o.loan_id),''];
     case 'routeCash':return['Cash in hand · '+((S.db&&S.db.routes.find(r=>r.route_id===o.route_id)||{}).name||o.route_id),inr(o.amount)];
     case 'loanEdit':return['Edit details · '+(o.customer||nm(o.loan_id)),''];
+    case 'loanDelete':return['Delete loan · '+(o.customer||nm(o.loan_id)),''];
     case 'loanInactive':return[(o.inactive?'Mark inactive':'Mark active')+' · '+nm(o.loan_id),''];
     case 'settingsSet':return['Permission setting',(o.key||'')+' = '+(o.val!==undefined?o.val:o.value)];
     case 'routeOrder':return[o.remove?'Remove route order from '+fmtDate(o.week_date):'Route order'+(S.snap&&o.week_date>S.snap.week_date?' from '+fmtDate(o.week_date):''),(o.order||[]).map(id=>((S.db&&S.db.routes.find(r=>r.route_id===id)||{}).name||id)).join(' > ')];
@@ -1913,6 +1914,7 @@ function editModal(id,focusPhone){
   ${adm?waEditBlock(waOn0):''}
   <p class="sub" style="margin-top:10px">${adm?'Payments are not editable here. Admin can undo a payment from the history.':'Loan amount, payable and payments are not editable here. Admin can undo a payment from the history.'}</p>
   <div class="err" id="e_e"></div>
+  ${adm?`<button type="button" class="redb" id="e_del" style="width:100%;margin-top:12px;font-weight:600">Delete loan</button>`:''}
   <div class="row" style="margin-top:12px"><button id="e_x" style="flex:1">Cancel</button><button class="pri" id="e_s" style="flex:1">Save changes</button></div></div>`;
   document.body.appendChild(m);
   let readF=null,acc=accOn;
@@ -1933,6 +1935,13 @@ function editModal(id,focusPhone){
   if(adm)waBindEdit(readPh,()=>waSel,v=>{waSel=v});
   if(focusPhone){const p=$('#e_ph0');if(p)setTimeout(()=>{try{p.focus()}catch(e){}},50)}
   $('#e_x').onclick=()=>m.remove();
+  const dl=$('#e_del');if(dl)dl.onclick=async()=>{
+    if(!confirm('Delete this loan? This will remove the loan from the app and cash book.'))return;
+    const prev=S.hist;S.hist=null;   // the loan is gone after saving, so leave its history page
+    const ok=await tryOp({type:'loanDelete',loan_id:h.loan_id,customer:h.customer},'Loan deleted');
+    if(!ok){S.hist=prev;$('#e_e').textContent=S.toast;return}
+    m.remove();
+  };
   $('#e_s').onclick=async()=>{
     const name=$('#e_name').value.trim(),w=Number($('#e_w').value.replace(/[^\d.]/g,''));
     if(!name){$('#e_e').textContent='Enter the customer name';return}

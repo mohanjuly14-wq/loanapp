@@ -579,6 +579,19 @@ function applyOp_(db, op, user, at) {
       fx.push({ t: 'disEdit', entry_id: own.entry_id, vals: dvals });
     }
 
+  } else if (type === 'loanDelete') {
+    // Admin only. The loan and its disbursement row(s) are removed, so it no longer counts in the cash book or any list. A loan with payments must have them undone first.
+    if (user.role !== 'admin') throw new Error('Only admin can delete a loan');
+    const l = loanOf(op.loan_id);
+    if (!l) throw new Error('Loan not found');
+    const paid = sum_(db.payments.filter(function (p) { return p.loan_id === l.loan_id; }), function (p) { return p.amount; });
+    if (paid > 0.009) throw new Error('This loan has ' + paid + ' paid. Undo its payments first');
+    const rows = db.dis.filter(function (x) { return x.loan_id === l.loan_id; });
+    rows.forEach(function (x) { if (!isAcc_(x)) needOpenWeek_(db, x.week_date, routeDist_(db, l.route_id) || 'D1'); });
+    db.loans.splice(db.loans.indexOf(l), 1);
+    rows.forEach(function (x) { db.dis.splice(db.dis.indexOf(x), 1); });
+    fx.push({ t: 'loanDelete', loan_id: l.loan_id });
+
   } else if (type === 'loanOrder') {
     // Admin or staff. Saves the customer order of one route: the listed loans become 1..n, the others of that route follow after them.
     const rid = String(op.route_id || '');
