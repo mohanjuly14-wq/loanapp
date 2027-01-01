@@ -49,8 +49,18 @@ function routesFor_(db, week, did) {
   return out;
 }
 
-/** Phone numbers: keep digits, spaces, + and dashes; one primary plus optional others (comma separated in 'phone2'). */
-function cleanPhone_(v) { return String(v == null ? '' : v).replace(/[^0-9+]/g, '').slice(0, 15); }
+/** Phone numbers: normalize digits, ignore +91/91 country code prefix; one primary plus optional others (comma separated in 'phone2'). */
+function cleanPhone_(v) {
+  let s = String(v == null ? '' : v).replace(/[^0-9+]/g, '');
+  if (s.indexOf('+91') === 0) s = s.slice(3);
+  else if (s.indexOf('91') === 0 && s.length === 12) s = s.slice(2);
+  return s.slice(0, 15);
+}
+function normPhone_(p) {
+  let d = String(p == null ? '' : p).replace(/\D/g, '');
+  if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2);
+  return d;
+}
 function phonesOf_(l) {
   const out = [];
   const p = cleanPhone_(l.phone);
@@ -254,7 +264,10 @@ function linkedLoans_(db, loanId) {
     if (lid && ol) return false;
     // same phone number (primary or extra)
     const lPhones = phonesOf_(l);
-    if (curPhones.length && curPhones.some(function (p) { return lPhones.indexOf(p) >= 0; })) return true;
+    if (curPhones.length && curPhones.some(function (p) {
+      const np = normPhone_(p);
+      return np && lPhones.some(function (lp) { return normPhone_(lp) === np; });
+    })) return true;
     // same customer name in same route
     if (name && rid && String(l.customer || '').trim().toLowerCase() === name && l.route_id === rid) return true;
     return false;

@@ -460,7 +460,7 @@ body:has(.fsov) .net{display:none}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=56"></script>
+<script src="shared.js?v=57"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -492,7 +492,14 @@ const kvSet=(k,v)=>tx('kv','readwrite',s=>s.put(v,k));
    S.data  = last full copy from the server
    S.queue = actions saved on this phone, not yet confirmed by the server
    S.db    = S.data with S.queue applied (what every screen shows) */
-const S={localErr:{},user:null,token:null,data:null,db:null,snap:null,weekSel:null,queue:[],tab:'collect',route:null,filter:'all',q:'',busy:false,again:0,online:navigator.onLine,toast:'',draft:{},hist:null,home:true,hs:null,dist:null,dash:[]};
+const S={localErr:{},user:null,token:null,data:null,db:null,snap:null,weekSel:null,queue:[],tab:'collect',route:null,filter:'all',q:'',qHist:[],busy:false,again:0,online:navigator.onLine,toast:'',draft:{},hist:null,home:true,hs:null,dist:null,dash:[]};
+function addSearchHistory(term){
+  if(!term)return;
+  term=String(term).trim();
+  if(!term||term.length<2)return;
+  S.qHist=[term].concat((S.qHist||[]).filter(x=>x.toLowerCase()!==term.toLowerCase())).slice(0,5);
+  kvSet('q_hist',S.qHist).catch(()=>{});
+}
 
 const apiTimeout=()=>window.API_TIMEOUT_MS||30000;
 async function api(action,body){
@@ -817,7 +824,7 @@ function collectView(closed){
   const canNew=canStaff_(S.db,S.user,'staff_new_loan');
   const rt=`<div class="card stk"><div class="row"><select id="rt" style="flex:1"><option value="all" ${allR?'selected':''}>All</option>${sn.routes.map(r=>`<option value="${r.route_id}" ${r.route_id===S.route?'selected':''}>${esc(r.name)}</option>`).join('')}</select>
   ${canNew?'<button id="newloan" class="sm">New loan</button>':''}</div>
-  <div class="row" style="margin-top:8px;align-items:stretch"><div class="qxw"><input id="q" placeholder="Search customer, agent or phone" value="${esc(S.q)}" style="flex:1">${S.q?'<button type="button" class="qx" id="qx" aria-label="Clear search">&times;</button>':''}</div><button type="button" id="sortbtn" class="sortb" aria-label="Sort">${ic('sort','#185FA5',20)}</button><button type="button" id="reordbtn" class="reob" aria-label="Reorder">&equiv;</button></div>
+  <div class="row" style="margin-top:8px;align-items:stretch"><div class="qxw"><input id="q" list="q_hist" placeholder="Search customer, agent or phone" value="${esc(S.q)}" style="flex:1" autocomplete="off">${S.q?'<button type="button" class="qx" id="qx" aria-label="Clear search">&times;</button>':''}<datalist id="q_hist">${(S.qHist||[]).slice(0,5).map(h=>`<option value="${esc(h)}">`).join('')}</datalist></div><button type="button" id="sortbtn" class="sortb" aria-label="Sort">${ic('sort','#185FA5',20)}</button><button type="button" id="reordbtn" class="reob" aria-label="Reorder">&equiv;</button></div>
   <div class="fpw"><div class="fps">${fpills}</div></div>
   ${subBar}
   <p class="sub" style="margin:6px 0 0;color:#185FA5">Sorted by: ${esc((SORTS.find(x=>x[0]===sortKey)||SORTS[0])[1])}</p></div>`;
@@ -826,10 +833,22 @@ function collectView(closed){
   const total=list.length;
   const q = S.q.toLowerCase().trim();
   const qDig = q.replace(/\D/g, '');
+  let qNormDig = qDig;
+  if(q.startsWith('+91')) qNormDig = q.slice(3).replace(/\D/g, '');
+  else if(qDig.length > 10 && qDig.startsWith('91')) qNormDig = qDig.slice(2);
+  else if(qDig.startsWith('91') && qDig.length >= 5) qNormDig = qDig.slice(2);
+  if(qNormDig.length === 11 && qNormDig.startsWith('0')) qNormDig = qNormDig.slice(1);
   if(q)list=list.filter(l=>{
     if((l.customer + ' ' + (l.agent || '') + ' ' + (l.loan_id || '')).toLowerCase().includes(q))return true;
-    return qDig.length >= 3 && (l.phones || []).concat([l.phone]).filter(Boolean)
-      .some(phone=>String(phone).replace(/\D/g, '').includes(qDig));
+    return (l.phones || []).concat([l.phone]).filter(Boolean).some(phone=>{
+      const pStr = String(phone);
+      const pDig = pStr.replace(/\D/g, '');
+      const pNormDig = pDig.replace(/^91(?=\d{10}$)/, '').replace(/^0(?=\d{10}$)/, '');
+      return (qNormDig.length >= 3 && pNormDig.includes(qNormDig)) ||
+             (qDig.length >= 3 && pDig.includes(qDig)) ||
+             (qNormDig.length >= 3 && pDig.includes(qNormDig)) ||
+             (qDig.length >= 3 && pNormDig.includes(qDig));
+    });
   });
   if(S.filter==='od')list=list.filter(l=>l.overdue);
   if(S.filter==='nw'){
@@ -1144,7 +1163,10 @@ function weekPicker(){
 function bindCollect(closed){
   $('#rt').onchange=e=>{S.route=e.target.value;render();scrollDots()};
   $('#q').oninput=e=>{S.q=e.target.value;const p=e.target.selectionStart;render();const q=$('#q');q.focus();q.setSelectionRange(p,p);scrollDots()};
-  const qx=$('#qx');if(qx)qx.onclick=()=>{S.q='';render();$('#q').focus();scrollDots()}; /* clear the search in one tap */
+  $('#q').onchange=e=>{if(e.target.value)addSearchHistory(e.target.value)};
+  $('#q').onblur=e=>{if(e.target.value)addSearchHistory(e.target.value)};
+  $('#q').onkeydown=e=>{if(e.key==='Enter'&&S.q){addSearchHistory(S.q);$('#q').blur()}};
+  const qx=$('#qx');if(qx)qx.onclick=()=>{if(S.q)addSearchHistory(S.q);S.q='';render();$('#q').focus();scrollDots()}; /* clear the search in one tap */
   /* the route/search/filter card sticks just under the page header, so only the customer list scrolls */
   const setHH=()=>{const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')};
   setHH();if(!window._hhr){window._hhr=1;window.addEventListener('resize',setHH)}
@@ -1872,8 +1894,8 @@ function cloneModal(){
 
 
 /* ============ phone numbers ============ */
-const telNum=p=>String(p).replace(/[^0-9+]/g,'');
-const waNum=p=>{const d=String(p).replace(/\D/g,'');return d.length===10?'91'+d:d};
+const telNum=p=>cleanPhone_(p);
+const waNum=p=>{let d=String(p||'').replace(/\D/g,'');if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d.length===10?'91'+d:d};
 function phoneFields(idp,phones){
   phones=phones||[];
   return`<label>Primary phone</label><input id="${idp}ph0" inputmode="tel" placeholder="optional" value="${esc(phones[0]||'')}">
@@ -2961,7 +2983,22 @@ function wcListPage(C,off){
     else if(off)body='<p class="wc-none">Chats need an internet connection to load.</p>';
     else body='<div role="status" aria-label="Loading chats"><span class="wc-vh">Loading...</span>'+Array.from({length:6},()=>'<div class="wc-skeleton" aria-hidden="true"><span></span><div><i></i><i></i></div></div>').join('')+'</div>';
   }else{
-    const digits=q.replace(/\D/g,''),items=(d.items||[]).filter(it=>!q||[it.customer,it.loan_id].some(v=>String(v||'').toLocaleLowerCase().includes(q))||(/^\+?[\d\s()-]+$/.test(q)&&digits&&String(it.phone||'').replace(/\D/g,'').includes(digits)));
+    const qDig=q.replace(/\D/g,'');
+    let qNormDig=qDig;
+    if(q.startsWith('+91'))qNormDig=q.slice(3).replace(/\D/g,'');
+    else if(qDig.length>10&&qDig.startsWith('91'))qNormDig=qDig.slice(2);
+    else if(qDig.startsWith('91')&&qDig.length>=5)qNormDig=qDig.slice(2);
+    if(qNormDig.length===11&&qNormDig.startsWith('0'))qNormDig=qNormDig.slice(1);
+    const items=(d.items||[]).filter(it=>{
+      if(!q)return true;
+      if([it.customer,it.loan_id].some(v=>String(v||'').toLocaleLowerCase().includes(q)))return true;
+      if(/^\+?[\d\s()-]+$/.test(q)){
+        const phDig=String(it.phone||'').replace(/\D/g,'');
+        const phNorm=phDig.replace(/^91(?=\d{10}$)/,'').replace(/^0(?=\d{10}$)/,'');
+        return (qNormDig&&phNorm.includes(qNormDig))||(qDig&&phDig.includes(qDig))||(qNormDig&&phDig.includes(qNormDig))||(qDig&&phNorm.includes(qDig));
+      }
+      return false;
+    });
     body=`<div class="wa-card"><div class="wc-listnote"><span>WhatsApp conversations</span><span class="wc-count">${d.total} on</span></div>${items.map(it=>{
       const out=it.last_direction==='out',who=out?wcWho(it):'',loan=(S.db.loans||[]).find(l=>l.loan_id===it.loan_id),route=(S.db.routes||[]).find(r=>r.route_id===(it.route_id||(loan&&loan.route_id)));
       return `<div class="wa-ent wc-li" data-wcrow="${esc(it.loan_id)}" data-wco="${esc(it.loan_id)}" role="button" tabindex="0" aria-label="Open chat with ${esc(it.customer)}">${wcAvatar(it.customer,it.loan_id)}<div class="wc-lb"><div class="wc-name"><b>${esc(it.customer)}</b><time class="wc-t">${esc(wcWhen(it.last_time,d.now))}</time></div><div class="wc-last">${out?(it.last_failed?'<span class="wc-red" role="img" aria-label="Not sent">! </span>':wcTicks('sent')+' '):'<span class="wc-vh">Customer: </span>'}${who?`<span class="wc-sender">${who}: </span>`:''}${esc(String(it.last_text||'').replace(/\s+/g,' '))}${it.last_failed?' <span class="wc-red">&middot; not sent</span>':''}</div><div class="wc-details"><span class="wc-loan" title="${esc(route?route.name:'')}">Loan ${esc(it.loan_id)}${route?' &middot; '+esc(route.name):''}</span><span class="wc-chip${it.window_open?'':' closed'}">${it.window_open?'Open':'Closed'}</span>${exists(it.loan_id)?`<button type="button" class="wc-edit" data-wae="${esc(it.loan_id)}" aria-label="Edit customer ${esc(it.customer)}">Edit</button>`:''}</div></div></div>`;
@@ -3462,6 +3499,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator
   if(d)S.data=d;
   if(a&&a.user){S.user=a.user;S.token=a.token}
   try{LK.copy=(await kvGet('lockcopy'))||null;const ls=await kvGet('lockst');if(ls)LK.st=ls;const lt=await kvGet('lasttouch');if(lt)LK.last=lt}catch(e){}
+  try{const qh=await kvGet('q_hist');if(Array.isArray(qh))S.qHist=qh.slice(0,5)}catch(e){S.qHist=[]}
   await refreshQueue();rebuild();
   let pl=null;try{pl=await kvGet('place')}catch(e){}
   try{restorePlace(pl)}catch(e){S.home=true;S.hist=null}
