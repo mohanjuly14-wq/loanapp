@@ -418,42 +418,32 @@ body:has(.fsov) .net{display:none}
 .wc-fab:disabled{background:#8a919b;color:#fff;box-shadow:none;cursor:not-allowed}
 .wc-fabnote{position:fixed;right:16px;bottom:74px;z-index:7;margin:0;font-size:12px;color:var(--mut);background:var(--bg);padding:2px 0}
 .hbar.wc-has{right:160px;max-width:none;margin:0}.hbar.wc-has.wc-sm{right:84px}
-.wc-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:3px 0;font-size:13px;color:var(--mut)}
-.wc-red{color:var(--bad);font-weight:600}
-.wc-li{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.wc-lb{flex:1;min-width:0}.wc-lb .row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wc-t{flex:none;margin-left:8px}
-.wc-av{width:42px;height:42px;border-radius:50%;background:#dfe5e7;color:#54656f;font-weight:700;font-size:18px;display:grid;place-items:center;flex:none}
-.wc-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.wc{--wcbg:#efeae2;--wcin:#fff;--wcout:#d9fdd3;--wcwho:#0F6E56;--wctx:#111b21;--wcmut:#667781;--wchd:#075E54;--wcbar:#f0f2f5;--wcpill:#fff}
-@media(prefers-color-scheme:dark){.wc{--wcbg:#0b141a;--wcin:#202c33;--wcout:#005c4b;--wcwho:#6fd0b0;--wctx:#e9edef;--wcmut:#8696a0;--wchd:#1f2c34;--wcbar:#1f2c34;--wcpill:#2a3942}}
-.wc-page{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:640px;margin:0 auto -70px}
-.wc-page header{position:static;flex:none;background:var(--wchd);border:0;padding:8px 10px}
-.wc-hd{display:flex;align-items:center;gap:10px}.wc-hd .idn{flex:1;min-width:0}.wc-hd .idn h1{color:#fff;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wc-hd .idn .sub{color:#ffffffb8;margin:0}
-.wc-hd [data-wae]{flex:none;margin-right:40px;background:#ffffff26;border:0;color:#fff}
-.wc-bk{flex:none;display:flex;padding:6px 4px;margin:0 -4px 0 -6px;background:none;border:0}
-.wc-det{padding:6px 12px;background:var(--card);border-bottom:1px solid var(--bd);flex:none;font-size:12px;color:var(--mut)}
-.wc-win{font-size:12px;color:var(--ok);background:var(--okbg);padding:5px 9px;border-radius:8px;margin-top:4px}.wc-win.closed{color:var(--warn);background:var(--warnbg)}
-.wc-offnote{font-size:12px;font-weight:700;color:var(--bad);background:var(--badbg);border-radius:8px;padding:8px 10px;margin-top:6px}
-.wc-msgs{flex:1;min-height:0;overflow-y:auto;padding:10px 8px;background:radial-gradient(#0000000f 1px,transparent 1.6px) 0 0/20px 20px,var(--wcbg)}
-.wc-date{display:table;margin:8px auto;font-size:12px;color:var(--wcmut);background:var(--wcin);padding:4px 12px;border-radius:8px;box-shadow:0 1px 1px #0002}
-.wc-b{position:relative;width:max-content;max-width:86%;margin:2px 36px 2px 8px;padding:6px 8px 4px;line-height:1.35;font-size:14.5px;background:var(--wcin);color:var(--wctx);border-radius:0 8px 8px 8px;box-shadow:0 1px 1px #0002;overflow-wrap:anywhere;white-space:pre-wrap}
-.wc-b::before{content:"";position:absolute;top:0;left:-7px;border-style:solid;border-width:0 8px 8px 0;border-color:transparent var(--wcin) transparent transparent}
-.wc-b::after{content:"";display:table;clear:both}
-.wc-b.out{margin:2px 8px 2px auto;background:var(--wcout);border-radius:8px 0 8px 8px;min-width:64px}
-.wc-b.out::before{left:auto;right:-7px;border-width:0 0 8px 8px;border-color:transparent transparent transparent var(--wcout)}
-.wc-b .who{font-size:12px;font-weight:600;color:var(--wcwho);margin-bottom:2px;white-space:normal}
-.wc-b .tm{float:right;margin:7px 0 -2px 10px;font-size:11px;color:var(--wcmut);white-space:nowrap}
-.wc-b.failed{border:1px solid #e9a4a0}.wc-b.failed .tm{color:var(--bad);font-weight:600}
-.wc-none{text-align:center;color:var(--mut);font-size:13px;margin:20px 10px}
-.wc-dock{flex:none;background:var(--wcbar);border-top:1px solid var(--bd);padding:8px 10px 10px}
-.wc-dock label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.wc-dock p{font-size:12px;margin:0 0 8px}.wc-dock .sub{margin:6px 0 0}
-.wc-row{display:flex;align-items:flex-end;gap:8px}
-.wc-ta{flex:1;min-width:0;box-sizing:border-box;resize:none;font:inherit;border:0;background:var(--wcpill);color:var(--wctx);border-radius:22px;padding:11px 16px;min-height:44px;max-height:96px}
-.wc-ta:disabled{background:var(--bg);color:var(--mut)}
-.wc-send{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:#00a884;border:0;display:grid;place-items:center}
-.wc-send:disabled{background:#8696a0;opacity:.55}
-.wc-link{background:none;border:0;padding:0;color:var(--pri);font-size:12px;text-decoration:underline;margin:0 0 8px;display:inline-block}
-.wc-res{font-size:12px;margin:6px 0 0}.wc-res.bad{color:var(--bad);font-weight:600}.wc-res.ok{color:var(--ok);font-weight:600}
+.wc-vh{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wc{--wchd:#008069;--wchdtx:#fff;--wcbg:#efeae2;--wcin:#fff;--wcout:#d9fdd3;--wctx:#111b21;--wcmut:#667781;--wcstamp:#54656f;--wcwho:#0f6e56;--wcbar:#f0f2f5;--wcpill:#fff;--wclist:#fff;--wcline:#e9edef;--wcsend:#00a884;--wctick:#53bdeb;--wcgood:#25d366;--wcnotice:#fff5d5;--wcnoticetx:#6c6247;--wcwall:#000;--wcshadow:#0002;--wcavtx:#326b59;color:var(--wctx)}
+@media(prefers-color-scheme:dark){.wc{--wchd:#1f2c34;--wchdtx:#e9edef;--wcbg:#0b141a;--wcin:#202c33;--wcout:#005c4b;--wctx:#e9edef;--wcmut:#8696a0;--wcstamp:#b6c6cc;--wcwho:#6fd0b0;--wcbar:#1f2c34;--wcpill:#2a3942;--wclist:#111b21;--wcline:#222d34;--wcnotice:#30342c;--wcnoticetx:#d6d5bd;--wcwall:#fff;--wcavtx:#d5e9e0}}
+.wc-page{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:640px;margin:0 auto -70px;background:var(--wclist);overflow:hidden}
+.wc-page header{position:relative;z-index:2;flex:none;background:var(--wchd);border:0;padding:0 6px;color:var(--wchdtx)}
+.wc-hd{display:flex;align-items:center;gap:4px;height:56px;padding-right:42px}.wc-hd .idn{flex:1;min-width:0}.wc-hd .idn h1{margin:0;color:inherit;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wc-hd .idn .sub{display:block;color:inherit;opacity:.9;margin:1px 0 0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wc-listpage .idn h1{font-size:20px}
+.wc-icon,.wc-bk{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;color:inherit}.wc-icon svg,.wc-bk svg{width:23px;height:23px}.wc-identity{display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:0;text-align:left;border:0;background:none;color:inherit;border-radius:8px}.wc-identity:disabled{opacity:1;cursor:default}.wc-hd .wc-av{width:38px;height:38px;font-size:14px}
+.wc button:focus-visible,.wc [role=button]:focus-visible,.wc input:focus-visible,.wc textarea:focus-visible{outline:2px solid var(--wcsend);outline-offset:-2px}.wc-hd button:focus-visible{outline-color:var(--wchdtx)}
+.wc-status{width:9px;height:9px;flex:none;border-radius:50%;background:var(--wcgood);margin:0 4px}.wc-status.off{background:var(--wcmut)}.wc-status.error{background:var(--bad)}
+.wc-menu{position:absolute;right:48px;top:52px;min-width:175px;background:var(--wclist);color:var(--wctx);padding:4px;border-radius:8px;box-shadow:0 3px 12px var(--wcshadow)}.wc-menu button{display:block;width:100%;min-height:44px;text-align:left;border:0;background:none;color:inherit}
+.wc-search{display:flex;gap:4px;align-items:center;padding:9px 10px;background:var(--wclist);flex:none}.wc-searchbox{display:flex;align-items:center;flex:1;min-width:0;background:var(--wcbar);border-radius:24px;padding-left:14px;color:var(--wcmut)}.wc-searchbox svg{flex:none;width:19px;height:19px}.wc-search input{min-width:0;border:0;background:none;color:var(--wctx);padding:11px 8px;font-size:13px}.wc-search input::placeholder{color:var(--wcmut);opacity:1}.wc-search>button{min-height:44px;border:0;background:none;color:var(--wcwho);font-size:12px}
+.wc-listbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}.wc-listbody main{width:100%;max-width:none;margin:0;padding:0}.wc-listnote{display:flex;justify-content:space-between;align-items:center;padding:5px 16px;color:var(--wcmut);font-size:12px}.wc-count{color:var(--wcwho);font-weight:600}
+.wc-li{display:flex;gap:12px;padding:0 14px;align-items:flex-start;cursor:pointer;margin:0;border:0;background:var(--wclist);color:var(--wctx);border-radius:0;min-height:96px}.wc-li:hover{background:var(--wcbar)}.wc-av{width:48px;height:48px;border-radius:50%;background:var(--wcavbg);color:var(--wcavtx);font-weight:600;font-size:17px;display:grid;place-items:center;flex:none}.wc-li>.wc-av{margin-top:14px}.wc-lb{flex:1;min-width:0;padding:12px 0 0;border-bottom:1px solid var(--wcline)}.wc-li:last-child .wc-lb{border:0}.wc-name{display:flex;align-items:baseline;gap:8px}.wc-name b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}.wc-t{flex:none;font-size:11px;font-weight:500;color:var(--wcmut)}
+.wc-last{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:4px 0 0;font-size:13px;color:var(--wcmut)}.wc-sender{color:var(--wcwho);font-weight:500}.wc-red{color:var(--bad);font-weight:600}.wc-details{display:flex;align-items:center;gap:5px;min-height:44px;font-size:10px;color:var(--wcmut);min-width:0}.wc-loan{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:55%;border:1px solid var(--wcline);padding:1px 5px;border-radius:5px}.wc-chip{flex:none;padding:2px 5px;border-radius:5px;color:var(--wcwho);background:var(--okbg)}.wc-chip.closed{background:var(--wcbar);color:var(--wcmut)}.wc-edit{margin-left:auto;flex:none;min-width:44px;min-height:44px;padding:5px;border:0;background:none;color:var(--wcwho);font-size:12px;font-weight:600}.wc-readonly{color:var(--wcmut);font-size:11px;text-align:center;padding:16px 24px;margin:0}
+.wc-av.v0{--wcavbg:#d9e9df}.wc-av.v1{--wcavbg:#f2e1e8}.wc-av.v2{--wcavbg:#dfecf4}.wc-av.v3{--wcavbg:#f5ead2}.wc-av.v4{--wcavbg:#eae3f3}.wc-av.v5{--wcavbg:#dcecec}.wc-av.v6{--wcavbg:#f4dfd7}.wc-av.v7{--wcavbg:#e4e8d3}
+@media(prefers-color-scheme:dark){.wc-av.v0{--wcavbg:#29483e}.wc-av.v1{--wcavbg:#503c48}.wc-av.v2{--wcavbg:#2e4658}.wc-av.v3{--wcavbg:#4b4430}.wc-av.v4{--wcavbg:#443c54}.wc-av.v5{--wcavbg:#304b4e}.wc-av.v6{--wcavbg:#503f35}.wc-av.v7{--wcavbg:#3f4830}}
+.wc-skeleton{display:flex;align-items:center;gap:14px;padding:18px 14px}.wc-skeleton span{width:48px;height:48px;flex:none;border-radius:50%;background:var(--wcbar)}.wc-skeleton div{flex:1}.wc-skeleton i{display:block;height:12px;width:65%;margin:8px 0;background:var(--wcbar);border-radius:4px}.wc-skeleton i+i{width:90%}
+.wc-win,.wc-offnote{flex:none;font-size:11px;text-align:center;padding:7px 10px;color:var(--wcwho);background:var(--okbg)}.wc-win.closed{color:var(--wcnoticetx);background:var(--wcnotice)}.wc-offnote{font-weight:700;color:var(--bad);background:var(--badbg)}
+.wc-canvas{position:relative;flex:1;min-height:0;display:flex;background:var(--wcbg);isolation:isolate}.wc-wallpaper{position:absolute;width:100%;height:100%;inset:0;z-index:-1;opacity:.045;color:var(--wcwall);pointer-events:none}.wc-msgs{flex:1;min-width:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 20px}.wc-date{display:table;margin:8px auto 16px;font-size:12.5px;font-weight:500;text-transform:uppercase;color:var(--wcstamp);background:var(--wcin);padding:4px 12px;border-radius:8px;box-shadow:0 1px 2px var(--wcshadow)}
+.wc-b{position:relative;width:max-content;max-width:80%;margin:6px 0 0 7px;padding:6px 8px 4px;line-height:1.35;font-size:14.5px;background:var(--wcin);color:var(--wctx);border-radius:0 8px 8px 8px;box-shadow:0 1px 1px var(--wcshadow);overflow-wrap:anywhere;white-space:pre-wrap}
+.wc-b::before{content:"";position:absolute;top:0;left:-7px;border-style:solid;border-width:0 8px 8px 0;border-color:transparent var(--wcin) transparent transparent}.wc-b::after{content:"";display:table;clear:both}.wc-b.out{margin:6px 7px 0 auto;background:var(--wcout);border-radius:8px 0 8px 8px;min-width:64px}.wc-b.out::before{left:auto;right:-7px;border-width:0 0 8px 8px;border-color:transparent transparent transparent var(--wcout)}.wc-b.follow{margin-top:1px;border-radius:8px}.wc-b.follow::before{display:none}
+.wc-b .who{font-size:12px;font-weight:600;color:var(--wcwho);margin-bottom:3px;white-space:normal}.wc-b .tm{float:right;display:flex;align-items:center;gap:3px;margin:7px 0 -2px 10px;font-size:11px;font-weight:500;color:var(--wcstamp);white-space:nowrap}.wc-b.failed{border:1px solid var(--bad)}.wc-b.failed .tm{color:var(--bad);font-weight:600}.wc-ticks{color:var(--wcmut);font-size:13px}.wc-ticks.read{color:var(--wctick)}.wc-ticks.failed{color:var(--bad)}
+.wc-none{text-align:center;color:var(--wcmut);font-size:13px;margin:24px 18px}.wc-jump{position:absolute;right:16px;bottom:12px;background:var(--wcin);color:var(--wcmut);box-shadow:0 2px 5px var(--wcshadow)}.wc-jump[hidden]{display:none}
+.wc-dock{flex:none;background:var(--wcbar);border-top:1px solid var(--wcline);padding:8px 10px max(8px,env(safe-area-inset-bottom))}.wc-dock label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.wc-dock p{font-size:11px;margin:0 0 6px}.wc-dock .sub{font-size:10px;text-align:center;color:var(--wcmut);margin:6px 0 0}.wc-closed{background:var(--wcnotice);color:var(--wcnoticetx);text-align:center;padding:8px 12px;border-radius:8px;margin-bottom:8px}
+.wc-row{display:flex;align-items:flex-end;gap:8px}.wc-ta{flex:1;min-width:0;box-sizing:border-box;resize:none;font:inherit;font-size:14px;border:0;background:var(--wcpill);color:var(--wctx);border-radius:24px;padding:11px 16px;min-height:44px;max-height:96px}.wc-ta::placeholder{color:var(--wcmut);opacity:1}.wc-ta:disabled{color:var(--wcmut);opacity:.75}.wc-send{flex:none;width:46px;height:46px;padding:0;border-radius:50%;background:var(--wcsend);border:0;display:grid;place-items:center;color:var(--wchdtx)}.wc-send:disabled{background:var(--wcmut);opacity:.55}.wc-link{background:none;border:0;padding:8px;min-height:44px;color:var(--wcwho);font-size:12px;text-decoration:underline;display:inline-block}.wc-res{font-size:12px;margin:6px 0 0}.wc-res.bad{color:var(--bad);font-weight:600}.wc-res.ok{color:var(--wcwho);font-weight:600}.wc-spinner{width:19px;height:19px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:wc-spin .8s linear infinite}@keyframes wc-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.wc *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 /* Route-local link marker; a light inner edge keeps the same purple readable in dark mode. */
 .loan-linked{border-left:3px solid #534AB7!important}
 .loan-edit{margin-top:4px;padding:3px 8px;font-size:11px}
@@ -2867,9 +2857,9 @@ async function wcCacheLoad(){
   wcMem=c&&c.u===u&&c.th?c:{u:u,list:null,th:{}};
   return wcMem;
 }
-function wcPut(id,d){
+function wcPut(id,d,clockAt=Date.now()){
   if(!wcMem)return;
-  if(id)wcMem.th[id]={at:Date.now(),data:d};else wcMem.list=d;
+  if(id)wcMem.th[id]={at:Date.now(),clockAt:clockAt,data:d};else wcMem.list=d;
   const ks=Object.keys(wcMem.th);
   if(ks.length>30){ks.sort((a,b)=>wcMem.th[b].at-wcMem.th[a].at);ks.slice(30).forEach(k=>delete wcMem.th[k])}
   Promise.resolve(kvSet('wchat',wcMem)).catch(()=>{});
@@ -2885,13 +2875,13 @@ async function wcListLoad(){
   const C=S.wa.chat;if(!C||C.loading||!S.user||S.user.role!=='admin')return;
   if(!navigator.onLine){wcRedraw();return}
   C.loading=true;C.err='';wcRedraw();
-  try{const j=await api('waChatList',{limit:100});C.list=j;wcPut('',j)}catch(e){C.err=e.message}
+  try{const j=await api('waChatList',{limit:100});C.list=j;C.listSynced=true;wcPut('',j)}catch(e){C.err=e.message}
   C.loading=false;wcRedraw();
 }
 function wcOpenThread(id){
   const C=S.wa.chat;if(!C)return;
   const c=wcMem&&wcMem.th[id];
-  C.view='thread';C.th=c?c.data:null;C.thErr='';C.text='';C.res=null;C.sending=false;C.stick=true;
+  C.view='thread';C.th=c?c.data:null;C.thAt=c?(c.clockAt||c.at):Date.now();C.menu=false;C.thErr='';C.text='';C.res=null;C.sending=false;C.stick=true;
   const it=((C.list&&C.list.items)||[]).find(x=>x.loan_id===id);
   C.cur={loan_id:id,customer:it?it.customer:id,phone:it?it.phone:''};
   render();window.scrollTo(0,0);wcThreadLoad(id);
@@ -2899,29 +2889,33 @@ function wcOpenThread(id){
 async function wcThreadLoad(id){
   const C=S.wa.chat;if(!C)return;
   if(!navigator.onLine){wcRedraw();return}
+  const request=C.thRequest=(C.thRequest||0)+1;
   C.thLoading=true;C.thErr='';wcRedraw();
+  const current=()=>S.wa.chat===C&&C.view==='thread'&&C.cur&&C.cur.loan_id===id&&C.thRequest===request;
   try{
     const j=await api('waChatThread',{loan_id:id,limit:100});
-    if(C.cur&&C.cur.loan_id===id){C.th=j;C.stick=true;wcPut(id,j)}
-  }catch(e){if(C.cur&&C.cur.loan_id===id)C.thErr=e.message}
-  C.thLoading=false;wcRedraw();
+    if(current()){C.th=j;C.thAt=Date.now();C.stick=true;wcPut(id,j)}
+  }catch(e){if(current())C.thErr=e.message}
+  if(C.thRequest===request){C.thLoading=false;wcRedraw()}
 }
 async function wcSend(){
   const C=S.wa.chat,th=C&&C.th;if(!th||C.sending)return;
   const text=String(C.text||'').trim();
-  if(!text||!th.window_open)return;
+  if(!text||!wcWindowOpen(th,C.thAt))return;
   if(!navigator.onLine){C.res={ok:false,msg:WC_OFFLINE};render();return}
   C.sending=true;C.res=null;render();
   try{
     const j=await api('waChatSend',{loan_id:th.loan_id,text:text});
+    if(S.wa.chat!==C||C.view!=='thread'||!C.cur||C.cur.loan_id!==th.loan_id)return;
     if(j.message_row&&!th.messages.some(m=>m.log_id&&m.log_id===j.message_row.log_id))th.messages.push(j.message_row);
     th.total=(th.total||0)+1;
     if(j.window_until)th.window_until=j.window_until;
     if(j.window_open===false)th.window_open=false;
     if(j.sent){C.text='';C.res={ok:true,msg:'Sent'}}
     else C.res={ok:false,msg:'Not sent: '+String(j.status||'failed').replace(/^failed:\s*/i,'')};
-    C.stick=true;wcPut(th.loan_id,th);
+    C.stick=true;wcPut(th.loan_id,th,C.thAt);
   }catch(e){
+    if(S.wa.chat!==C||C.view!=='thread'||!C.cur||C.cur.loan_id!==th.loan_id)return;
     C.res={ok:false,msg:e.message};
     if(/24 hours/.test(e.message)){th.window_open=false}
     else setTimeout(()=>{if(S.wa.chat&&S.wa.chat.th&&S.wa.chat.th.loan_id===th.loan_id)wcThreadLoad(th.loan_id)},0);
@@ -2934,70 +2928,83 @@ function waChatPage(){
   return C.view==='thread'?wcThreadPage(C,off):wcListPage(C,off);
 }
 function wcListPage(C,off){
-  const d=C.list;let body;
+  const d=C.list,q=String(C.search||'').trim().toLocaleLowerCase(),exists=id=>(S.db.loans||[]).some(l=>l.loan_id===id);
+  const status=off?'Offline':C.err?'Last refresh failed':C.listSynced?'Online, chats up to date':'Waiting for refresh';
+  const head=`<header><div class="wc-hd"><button type="button" class="wc-bk" id="wc_back" aria-label="Back to Reminders">${WC_BACK}<span class="wc-vh">Back to Reminders</span></button><div class="idn"><h1>Chats</h1><p class="sub">${off?'Offline':'All districts'}</p></div><span class="wc-status${off?' off':C.err?' error':!C.listSynced?' off':''}" role="img" aria-label="${status}"></span><button type="button" class="wc-icon" id="wc_search_toggle" aria-label="Search chats" aria-expanded="${C.searchOpen!==false}">${WC_SEARCH}</button><button type="button" class="wc-icon" id="wc_menu_toggle" aria-label="Chat menu" aria-expanded="${!!C.menu}">${WC_MORE}</button></div>${C.menu?'<div class="wc-menu"><button type="button" id="wc_refresh">Refresh</button><button type="button" id="wc_reminders">Go to Reminders</button></div>':''}</header>`;
+  const search=C.searchOpen===false?'':`<div class="wc-search"><div class="wc-searchbox">${WC_SEARCH}<input id="wc_search" type="search" autocomplete="off" aria-label="Search name, loan or phone" placeholder="Search name, loan or phone" value="${esc(C.search||'')}"><button type="button" class="wc-icon" id="wc_search_clear" aria-label="Clear search">&times;</button></div><button type="button" id="wc_search_cancel">Cancel</button></div>`;
+  let body='';
   if(!d){
-    body=`<div class="card"><p class="sub" style="margin:0">${C.loading?'Loading...':off?'Chats need an internet connection to load.':esc(C.err||'Loading...')}</p>${C.err&&!C.loading?'<button class="sm" id="wc_retry" style="margin-top:8px">Try again</button>':''}</div>`;
+    if(C.err&&!C.loading)body=`<div class="wc-none" role="status">Could not load chats.<br>${esc(C.err)}<br><button type="button" id="wc_retry">Try again</button></div>`;
+    else if(off)body='<p class="wc-none">Chats need an internet connection to load.</p>';
+    else body='<div role="status" aria-label="Loading chats"><span class="wc-vh">Loading...</span>'+Array.from({length:6},()=>'<div class="wc-skeleton" aria-hidden="true"><span></span><div><i></i><i></i></div></div>').join('')+'</div>';
   }else{
-    const exists=id=>(S.db.loans||[]).some(l=>l.loan_id===id);
-    const rows=d.items.map(it=>`<div class="wa-ent wc-li" data-wcrow="${esc(it.loan_id)}" data-wco="${esc(it.loan_id)}" role="button" tabindex="0"><span class="wc-av">${esc(wcIni(it.customer))}</span><div class="wc-lb"><div class="row"><b>${esc(it.customer)}</b><small class="sub wc-t">${esc(wcWhen(it.last_time,d.now))}</small></div>
-      <div class="wc-last">${it.last_direction==='out'?(it.last_failed?'<span class="wc-red">! </span>':'&#10003; '):''}${esc(it.last_text)}</div>
-      <div class="row"><small class="sub">Loan ${esc(it.loan_id)} &middot; ${wcWho(it)}${it.last_failed?' <span class="wc-red">&middot; not sent</span>':''}</small>${exists(it.loan_id)?`<button class="sm" data-wae="${esc(it.loan_id)}">Edit</button>`:''}</div></div></div>`).join('');
-    body=`<div class="card wa-card"><div class="row"><h3>WhatsApp conversations</h3><span class="chip ok">${d.total} on</span></div>
-      <p class="sub" style="margin:0 0 8px">Only switched-on customers with messages.</p>
-      ${rows||'<p class="sub" id="wc_empty" style="margin:0">No messages yet. When a customer who is switched on writes to your WhatsApp number, the chat will appear here.</p>'}</div>
-      <p class="sub" style="margin:0 2px 10px">Edit opens the customer's details and WhatsApp switch. Messages are read-only and cannot be edited or recalled.</p>`;
+    const digits=q.replace(/\D/g,''),items=(d.items||[]).filter(it=>!q||[it.customer,it.loan_id].some(v=>String(v||'').toLocaleLowerCase().includes(q))||(/^\+?[\d\s()-]+$/.test(q)&&digits&&String(it.phone||'').replace(/\D/g,'').includes(digits)));
+    body=`<div class="wa-card"><div class="wc-listnote"><span>WhatsApp conversations</span><span class="wc-count">${d.total} on</span></div>${items.map(it=>{
+      const out=it.last_direction==='out',who=out?wcWho(it):'',loan=(S.db.loans||[]).find(l=>l.loan_id===it.loan_id),route=(S.db.routes||[]).find(r=>r.route_id===(it.route_id||(loan&&loan.route_id)));
+      return `<div class="wa-ent wc-li" data-wcrow="${esc(it.loan_id)}" data-wco="${esc(it.loan_id)}" role="button" tabindex="0" aria-label="Open chat with ${esc(it.customer)}">${wcAvatar(it.customer,it.loan_id)}<div class="wc-lb"><div class="wc-name"><b>${esc(it.customer)}</b><time class="wc-t">${esc(wcWhen(it.last_time,d.now))}</time></div><div class="wc-last">${out?(it.last_failed?'<span class="wc-red" role="img" aria-label="Not sent">! </span>':wcTicks('sent')+' '):'<span class="wc-vh">Customer: </span>'}${who?`<span class="wc-sender">${who}: </span>`:''}${esc(String(it.last_text||'').replace(/\s+/g,' '))}${it.last_failed?' <span class="wc-red">&middot; not sent</span>':''}</div><div class="wc-details"><span class="wc-loan" title="${esc(route?route.name:'')}">Loan ${esc(it.loan_id)}${route?' &middot; '+esc(route.name):''}</span><span class="wc-chip${it.window_open?'':' closed'}">${it.window_open?'Open':'Closed'}</span>${exists(it.loan_id)?`<button type="button" class="wc-edit" data-wae="${esc(it.loan_id)}" aria-label="Edit customer ${esc(it.customer)}">Edit</button>`:''}</div></div></div>`;
+    }).join('')||`<p class="wc-none" id="wc_empty">${q?'No chat matches this search.':'No messages yet. When a customer who is switched on writes to your WhatsApp number, the chat will appear here.'}</p>`}</div><p class="wc-readonly">Edit opens customer details. Messages are read-only and cannot be edited or recalled.</p>`;
+    if(C.err)body=`<div class="wc-none" role="status">Could not refresh chats: ${esc(C.err)} <button type="button" id="wc_retry">Try again</button></div>`+body;
   }
-  return waHead('Chats','All districts &middot; '+esc(S.user.name)+(off?' &middot; Offline':''))+`<main>${off?`<div class="wa-warn">You are offline. Chats need a connection, so the list may be out of date.</div>`:''}${body}</main>`+waNav('wc_back','&larr; Back to Reminders',false);
+  return `<div class="wc wc-page wc-listpage">${head}${search}${off?'<div class="wc-offnote">You are offline. The list may be out of date.</div>':''}<div class="wc-listbody" id="wc_list"><main>${body}</main></div></div>`;
 }
-const wcIni=n=>(Array.from(String(n||'').trim())[0]||'?').toUpperCase();
-const WC_BACK='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-const WC_PLANE='<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>';
-function wcBubble(m){
-  const out=m.direction==='out'||m.sent_by!=='customer';
+const wcIni=n=>{const parts=String(n||'').replace(/\([^)]*\)/g,'').trim().split(/\s+/).filter(Boolean);return parts.length?(Array.from(parts[0])[0]+(parts.length>1?Array.from(parts[parts.length-1])[0]:'')).toUpperCase():'?'};
+function wcAvatar(name,id){let h=0;for(const c of String(id||''))h=(h*31+c.charCodeAt(0))>>>0;return `<span class="wc-av v${h%8}" aria-hidden="true">${esc(wcIni(name))}</span>`}
+const wcSvg=p=>'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const WC_BACK=wcSvg('<path d="m14 5-7 7 7 7M7 12h14"/>');
+const WC_PLANE='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>';
+const WC_SEARCH=wcSvg('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>');
+const WC_MORE=wcSvg('<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>');
+const WC_EDIT=wcSvg('<path d="m14.5 4.5 5 5M4 20l5-1L20 8a2.1 2.1 0 0 0 0-3l-1-1a2.1 2.1 0 0 0-3 0L5 15l-1 5Z"/>');
+const WC_WALLPAPER='<svg class="wc-wallpaper" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><pattern id="wc_doodles" width="180" height="180" patternUnits="userSpaceOnUse"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18h21v15H25l-6 5v-5h-3Zm5 5h11m-11 5h7M106 16l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1ZM152 54c-5-2-11 4-9 9l8 12c4 6 12 7 14 2l-6-5-4 2-6-9 3-4-3-6ZM65 61c10-10 20 5 0 18-20-13-10-28 0-18Z"/><rect x="18" y="105" width="23" height="23" rx="3" transform="rotate(12 29 117)"/><path d="M20 112h22m-18-9v5m11-3v5m-10 8h8m-8 5h4m56-9 5 5 12-14m-9 14 4 4 13-15M76 151h18m-18 5h18m-13-5c13 2 10 10-2 10l13 11M142 139h17v13c0 9-17 9-17 0Zm17 3h4c8 0 8 9-4 9m-13-17v-5m7 5v-7"/><circle cx="70" cy="106" r="2"/><circle cx="17" cy="69" r="1"/><circle cx="130" cy="24" r="1.5"/><circle cx="118" cy="150" r="1"/></g></pattern></defs><rect width="100%" height="100%" fill="url(#wc_doodles)"/></svg>';
+function wcTicks(status,failed){const bad=failed||/^failed/i.test(status||''),read=status==='read',double=read||status==='delivered';return `<span class="wc-ticks${bad?' failed':read?' read':''}" role="img" aria-label="${bad?'Not sent':read?'Read':double?'Delivered':'Sent (accepted)'}">${bad?'!':double?'&#10003;&#10003;':'&#10003;'}</span>`}
+const wcStamp=t=>{const s=String(t||'').replace(' ','T');return Date.parse(s+(/(?:Z|[+-]\d{2}:?\d{2})$/.test(s)?'':'Z'))};
+function wcWindowOpen(th,at){if(!th||!th.window_open)return false;const until=wcStamp(th.window_until),now=wcStamp(th.now);return !Number.isFinite(until)||!Number.isFinite(now)||now+Math.max(0,Date.now()-(at||Date.now()))<until}
+function wcDayLabel(day,now){const n=wcDate(now);return day===n?'TODAY':n&&day===addDays(n,-1)?'YESTERDAY':waD(day).toUpperCase()}
+// Retain the customer Edit flow and its existing return state for every details entry point.
+function waEditModal(id){waEdit(id)}
+function wcBubble(m,follow=false){
+  const out=m.direction==='out'||m.sent_by!=='customer',failed=m.failed||/^failed/i.test(m.status||'');
   const who=!out?'':m.sent_by==='bot'?'Bot':m.by_id==='auto'?'Auto':esc(m.by_name||m.by_id||'Admin')+' &middot; Admin';
-  const tick=!out?'':m.failed?' <b>!</b>':' &#10003;';
-  return`<div class="wc-b${out?' out':''}${m.failed?' failed':''}">${who?`<div class="who">${who}</div>`:''}${esc(m.text)}<span class="tm">${esc(wcTime(m.time))}${m.failed?' &middot; not sent':''}${tick}</span></div>`;
+  return `<div class="wc-b${out?' out':''}${failed?' failed':''}${follow?' follow':''}">${who&&!follow?`<div class="who">${who}</div>`:''}${esc(m.text)}<span class="tm"><time>${esc(wcTime(m.time))}</time>${failed?' &middot; not sent':''}${out?wcTicks(m.status,failed):''}</span></div>`;
 }
 function wcThreadPage(C,off){
-  const th=C.th,cur=C.cur||{},name=th?th.customer:cur.customer,phone=th?th.phone:cur.phone;
-  const canEdit=(S.db.loans||[]).some(l=>l.loan_id===cur.loan_id);
-  const masked=phone?String(phone).replace(/^(\d{2})\d+(\d{2})$/,'$1xxxxxx$2'):'';
-  const open=!!(th&&th.window_open);
-  const head=`<header><div class="wc-hd"><button type="button" class="wc-bk" id="wc_back">${WC_BACK}<span class="wc-vh">Back to Chats</span></button><span class="wc-av">${esc(wcIni(name))}</span><div class="idn"><h1>${esc(name)}</h1><p class="sub">${esc(masked)}${masked?' &middot; ':''}${off?'Offline':'Admin chat'}</p></div>${canEdit?`<button class="sm" data-wae="${esc(cur.loan_id)}">Edit</button>`:''}</div></header>`;
-  const det=`<div class="wc-det">Loan ${esc(cur.loan_id)} &middot; WhatsApp ON${off?`<div class="wc-offnote" id="wc_off">${WC_OFFLINE}</div>`:''}${th?`<div class="wc-win${open?'':' closed'}" id="wc_win">${open?'Reply window open until '+esc(wcUntil(th.window_until,th.now)):'Reply window closed'}</div>`:''}</div>`;
-  let msgs;
-  if(!th)msgs=`<div class="wc-none">${C.thLoading?'Loading...':off?'Connect to load this conversation.':esc(C.thErr||'Loading...')}${C.thErr&&!C.thLoading?'<br><button class="sm" id="wc_tretry" style="margin-top:8px">Try again</button>':''}</div>`;
+  const th=C.th,cur=C.cur||{},id=cur.loan_id,name=th?th.customer:cur.customer,phone=th?th.phone:cur.phone;
+  const canEdit=(S.db.loans||[]).some(l=>l.loan_id===id),open=wcWindowOpen(th,C.thAt);
+  const digits=String(phone||'').replace(/\D/g,''),masked=digits.length>=4?digits.slice(0,2)+'xxxxxx'+digits.slice(-2):'';
+  const subtitle='Loan '+id+' \u00b7 '+(off?'Offline':!th?'Loading...':open?'Reply window open':'Reply window closed')+(masked?' \u00b7 '+masked:'');
+  const head=`<header><div class="wc-hd"><button type="button" class="wc-bk" id="wc_back" aria-label="Back to Chats">${WC_BACK}<span class="wc-vh">Back to Chats</span></button><button type="button" class="wc-identity" ${canEdit?`data-wae="${esc(id)}" aria-label="Customer details for ${esc(name)}"`:'disabled'}>${wcAvatar(name,id)}<span class="idn"><h1>${esc(name)}</h1><span class="sub">${esc(subtitle)}</span></span></button>${canEdit?`<button type="button" class="wc-icon" data-wae="${esc(id)}" aria-label="Edit customer">${WC_EDIT}<span class="wc-vh">Edit</span></button>`:''}<button type="button" class="wc-icon" id="wc_menu_toggle" aria-label="Conversation menu" aria-expanded="${!!C.menu}">${WC_MORE}</button></div>${C.menu?`<div class="wc-menu">${canEdit?`<button type="button" data-wae="${esc(id)}">Customer details</button>`:''}<button type="button" id="wc_refresh">Refresh</button></div>`:''}</header>`;
+  const strip=off?`<div class="wc-offnote" id="wc_off">${WC_OFFLINE}</div>`:th?`<div class="wc-win${open?'':' closed'}" id="wc_win">${open?'Reply window open until '+esc(wcUntil(th.window_until,th.now)):'Reply window closed'}</div>`:'';
+  let msgs='';
+  if(!th)msgs=`<div class="wc-none">${C.thLoading?'Loading...':off?'Connect to load this conversation.':esc(C.thErr||'Loading...')}${C.thErr&&!C.thLoading?'<br><button type="button" id="wc_tretry">Try again</button>':''}</div>`;
   else if(!th.messages.length)msgs='<div class="wc-none">No messages yet.</div>';
-  else{let day='';msgs=th.messages.map(m=>{const dd=wcDate(m.time);let h='';if(dd&&dd!==day){day=dd;h=`<div class="wc-date">${esc(waD(dd))}</div>`}return h+wcBubble(m)}).join('')}
-  const typed=String(C.text||'').trim();
-  const canType=!!th&&open&&!off;
-  const dock=`<div class="wc-dock">${th&&!open?`<p id="wc_closed">WhatsApp allows free messages only within 24 hours of the customer's last message. Send a reminder from Reminders instead.</p><button class="wc-link" id="wc_toreminders" type="button">Go to Reminders</button>`:''}
-    <label for="wc_ta">Reply to ${esc(name)}</label>
-    <div class="wc-row"><textarea class="wc-ta" id="wc_ta" rows="1" maxlength="1000" placeholder="${!th?'Type a message...':!open?'Reply window closed':off?'Connect to send':'Type a message...'}" aria-label="Reply to ${esc(name)}" ${canType&&!C.sending?'':'disabled'}>${esc(C.text||'')}</textarea><button type="button" class="wc-send" id="wc_send" ${canType&&!C.sending&&typed?'':'disabled'}>${WC_PLANE}<span class="wc-vh">${C.sending?'Sending...':'Send'}</span></button></div>
-    ${C.res?`<p class="wc-res ${C.res.ok?'ok':'bad'}" id="wc_res">${esc(C.res.msg)}</p>`:''}
-    <p class="sub">${off?'Nothing is sent or queued while offline.':'Sends as '+esc(S.user.name)+' &middot; Sent messages cannot be edited.'}</p></div>`;
-  return`<div class="wc wc-page">${head}${det}<div class="wc-msgs" id="wc_msgs">${msgs}</div>${dock}</div>`;
+  else{let day='',prev=null;msgs=th.messages.map(m=>{const dd=wcDate(m.time),delta=prev?wcStamp(m.time)-wcStamp(prev.time):NaN,follow=prev&&dd===day&&m.direction===prev.direction&&m.sent_by===prev.sent_by&&m.by_id===prev.by_id&&delta>=0&&delta<=120000;let h='';if(dd&&dd!==day){day=dd;h=`<div class="wc-date">${esc(wcDayLabel(dd,th.now))}</div>`}prev=m;return h+wcBubble(m,follow)}).join('')}
+  if(th&&C.thErr)msgs+=`<div class="wc-none" role="status">Could not refresh messages: ${esc(C.thErr)}<br><button type="button" id="wc_tretry">Try again</button></div>`;
+  const canType=!!th&&open&&!off,typed=String(C.text||'').trim();
+  const dock=`<div class="wc-dock">${th&&!open?`<div class="wc-closed"><p id="wc_closed">WhatsApp allows free messages only within 24 hours of the customer's last message. Send a reminder from Reminders instead.</p><button class="wc-link" id="wc_toreminders" type="button">Go to Reminders</button></div>`:''}<label for="wc_ta">Reply to ${esc(name)}</label><div class="wc-row"><textarea class="wc-ta" id="wc_ta" rows="1" maxlength="1000" placeholder="${off?'Connect to send':th&&!open?'Reply window closed':'Type a message...'}" aria-label="Reply to ${esc(name)}" ${canType&&!C.sending?'':'disabled'}>${esc(C.text||'')}</textarea><button type="button" class="wc-send" id="wc_send" ${canType&&!C.sending&&typed?'':'disabled'}>${C.sending?'<span class="wc-spinner" aria-hidden="true"></span>':WC_PLANE}<span class="wc-vh">${C.sending?'Sending...':'Send'}</span></button></div>${C.res?`<p class="wc-res ${C.res.ok?'ok':'bad'}" id="wc_res" role="status">${esc(C.res.msg)}</p>`:''}<p class="sub">${off?'Nothing is sent or queued while offline.':'Sends as '+esc(S.user.name)+' &middot; Sent messages cannot be edited.'}</p></div>`;
+  return `<div class="wc wc-page">${head}${strip}<div class="wc-canvas">${WC_WALLPAPER}<div class="wc-msgs" id="wc_msgs">${msgs}</div><button type="button" class="wc-icon wc-jump" id="wc_bottom" aria-label="Scroll to newest message" hidden>&darr;</button></div>${dock}</div>`;
 }
 function bindChats(){
   const W=S.wa,C=W.chat;
-  document.querySelectorAll('[data-wae]').forEach(b=>b.onclick=e=>{e.stopPropagation();waEdit(b.dataset.wae)});
+  document.querySelectorAll('[data-wae]').forEach(b=>b.onclick=e=>{e.stopPropagation();waEditModal(b.dataset.wae)});
   const bk=$('#wc_back');
-  if(bk)bk.onclick=()=>{
-    if(C.view==='thread'){C.view='list';C.th=null;C.cur=null;C.text='';C.res=null;C.sending=false;render();window.scrollTo(0,0);wcListLoad()}
-    else{W.chat=null;render();window.scrollTo(0,0)}
-  };
-  const rt=$('#wc_retry');if(rt)rt.onclick=()=>{C.err='';wcListLoad()};
+  if(bk)bk.onclick=()=>{C.menu=false;if(C.view==='thread'){C.view='list';C.th=null;C.cur=null;C.text='';C.res=null;C.sending=false;render();window.scrollTo(0,0);wcListLoad()}else{W.chat=null;render();window.scrollTo(0,0)}};
+  const rt=$('#wc_retry');if(rt)rt.onclick=()=>wcListLoad();
   const tr=$('#wc_tretry');if(tr)tr.onclick=()=>wcThreadLoad(C.cur.loan_id);
   document.querySelectorAll('[data-wco]').forEach(b=>{b.onclick=()=>wcOpenThread(b.dataset.wco);b.onkeydown=e=>{if(e.target===b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();wcOpenThread(b.dataset.wco)}}});
-  const tr2=$('#wc_toreminders');if(tr2)tr2.onclick=()=>{W.chat=null;render();window.scrollTo(0,0)};
+  const reminders=()=>{W.chat=null;render();window.scrollTo(0,0)};
+  for(const sel of ['#wc_toreminders','#wc_reminders']){const b=$(sel);if(b)b.onclick=reminders}
+  const menu=$('#wc_menu_toggle');if(menu)menu.onclick=()=>{C.menu=!C.menu;render()};
+  const refresh=$('#wc_refresh');if(refresh)refresh.onclick=()=>{C.menu=false;if(C.view==='thread')wcThreadLoad(C.cur.loan_id);else wcListLoad()};
+  const search=$('#wc_search');
+  if(search)search.oninput=()=>{C.search=search.value;C.listScroll=0;render();const s=$('#wc_search');if(s)s.focus()};
+  const toggle=$('#wc_search_toggle');if(toggle)toggle.onclick=()=>{C.searchOpen=C.searchOpen===false;C.search='';C.listScroll=0;render();const s=$('#wc_search');if(s)s.focus()};
+  const clear=$('#wc_search_clear');if(clear)clear.onclick=()=>{C.search='';C.listScroll=0;render();$('#wc_search').focus()};
+  const cancel=$('#wc_search_cancel');if(cancel)cancel.onclick=()=>{C.searchOpen=false;C.search='';C.listScroll=0;render();$('#wc_search_toggle').focus()};
+  const list=$('#wc_list');if(list){list.scrollTop=C.listScroll||0;list.onscroll=()=>{C.listScroll=list.scrollTop}}
   const ta=$('#wc_ta'),sd=$('#wc_send');
-  if(ta&&sd){
-    const fit=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,96)+'px'};
-    ta.oninput=()=>{C.text=ta.value;sd.disabled=!(C.th&&C.th.window_open&&navigator.onLine&&!C.sending&&ta.value.trim());fit()};
-    fit();sd.onclick=wcSend;
-  }
-  const ms=$('#wc_msgs');
-  if(ms){ms.scrollTop=C.stick?ms.scrollHeight:C.scroll;C.stick=false}
+  if(ta&&sd){const fit=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,96)+'px'};ta.oninput=()=>{C.text=ta.value;sd.disabled=!(wcWindowOpen(C.th,C.thAt)&&navigator.onLine&&!C.sending&&ta.value.trim());fit()};ta.onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&!e.isComposing){e.preventDefault();wcSend()}};fit();sd.onclick=wcSend}
+  const ms=$('#wc_msgs'),bottom=$('#wc_bottom');
+  if(ms){ms.scrollTop=C.stick?ms.scrollHeight:C.scroll;C.stick=false;const sync=()=>{if(bottom)bottom.hidden=ms.scrollHeight-ms.scrollTop-ms.clientHeight<=ms.clientHeight};ms.onscroll=sync;sync();if(bottom)bottom.onclick=()=>{ms.scrollTop=ms.scrollHeight;C.scroll=ms.scrollTop;sync()}}
 }
 /* Silent refresh while the Chats list or a conversation is open: no "Loading...", redraws only when something changed. */
 let wcPollBusy=false;
@@ -3021,23 +3028,29 @@ async function wcPoll(){
       if(j.total===th.total&&j.window_open===th.window_open&&j.window_until===th.window_until&&last(j.messages)===last(th.messages)){th.ver=j.ver;return}
       const ms=$('#wc_msgs'),ta=$('#wc_ta'),foc=!!ta&&document.activeElement===ta;
       const near=!ms||ms.scrollHeight-ms.scrollTop-ms.clientHeight<80;
-      C.th=j;C.stick=near;wcPut(id,j);
+      C.th=j;C.thAt=Date.now();C.stick=near;wcPut(id,j);
       render();
       if(foc){const t=$('#wc_ta');if(t&&!t.disabled){t.focus();try{t.setSelectionRange(t.value.length,t.value.length)}catch(e){}}}
     }else if(C.view==='list'){
       const j=await api('waChatList',{limit:100,since:C.list&&C.list.ver});
       if(S.wa.chat!==C||C.view!=='list'||C.loading)return;
-      if(j.unchanged)return;
+      const statusChanged=!!C.err||!C.listSynced;C.err='';C.listSynced=true;
+      if(j.unchanged){if(statusChanged)render();return}
       const key=d=>d?JSON.stringify([d.total,d.items]):'';
-      if(key(j)===key(C.list)){C.list.ver=j.ver;return}
-      const y=window.scrollY||0;
+      if(key(j)===key(C.list)){C.list.ver=j.ver;if(statusChanged)render();return}
+      const y=window.scrollY||0,s=$('#wc_search'),focus=!!s&&document.activeElement===s,start=s&&s.selectionStart,end=s&&s.selectionEnd;
       C.list=j;wcPut('',j);render();window.scrollTo(0,y);
+      if(focus){const t=$('#wc_search');if(t){t.focus();try{t.setSelectionRange(start,end)}catch(e){}}}
     }
-  }catch(e){}
+  }catch(e){if(S.wa.chat===C&&C.view==='list'&&!C.err){C.err=e.message;wcRedraw()}}
   finally{wcPollBusy=false}
 }
 setInterval(wcPoll,5000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)wcPoll()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wcExpireWindow();wcPoll()}});
+// Server-relative elapsed time avoids relying on the phone's timezone or a correct phone clock.
+function wcExpireWindow(){const C=S.wa&&S.wa.chat;if(!C||C.view!=='thread'||!C.th||!C.th.window_open||C.sending)return;if(!wcWindowOpen(C.th,C.thAt)){C.th.window_open=false;wcRedraw()}}
+setInterval(wcExpireWindow,30000);
+window.addEventListener('online',()=>{const C=S.wa&&S.wa.chat;if(!C||!S.home||S.hs!=='wa')return;if(C.view==='thread'&&C.cur)wcThreadLoad(C.cur.loan_id);else wcListLoad()});
 
 /* ============ expense categories (one list for all districts) ============ */
 const activeCats=()=>((S.db&&S.db.categories)||[]).filter(c=>isOn_(c.active));
