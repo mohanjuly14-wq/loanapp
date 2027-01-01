@@ -460,7 +460,7 @@ body:has(.fsov) .net{display:none}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=55"></script>
+<script src="shared.js?v=56"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -817,15 +817,20 @@ function collectView(closed){
   const canNew=canStaff_(S.db,S.user,'staff_new_loan');
   const rt=`<div class="card stk"><div class="row"><select id="rt" style="flex:1"><option value="all" ${allR?'selected':''}>All</option>${sn.routes.map(r=>`<option value="${r.route_id}" ${r.route_id===S.route?'selected':''}>${esc(r.name)}</option>`).join('')}</select>
   ${canNew?'<button id="newloan" class="sm">New loan</button>':''}</div>
-  <div class="row" style="margin-top:8px;align-items:stretch"><div class="qxw"><input id="q" placeholder="Search customer or agent" value="${esc(S.q)}" style="flex:1">${S.q?'<button type="button" class="qx" id="qx" aria-label="Clear search">&times;</button>':''}</div><button type="button" id="sortbtn" class="sortb" aria-label="Sort">${ic('sort','#185FA5',20)}</button><button type="button" id="reordbtn" class="reob" aria-label="Reorder">&equiv;</button></div>
+  <div class="row" style="margin-top:8px;align-items:stretch"><div class="qxw"><input id="q" placeholder="Search customer, agent or phone" value="${esc(S.q)}" style="flex:1">${S.q?'<button type="button" class="qx" id="qx" aria-label="Clear search">&times;</button>':''}</div><button type="button" id="sortbtn" class="sortb" aria-label="Sort">${ic('sort','#185FA5',20)}</button><button type="button" id="reordbtn" class="reob" aria-label="Reorder">&equiv;</button></div>
   <div class="fpw"><div class="fps">${fpills}</div></div>
   ${subBar}
   <p class="sub" style="margin:6px 0 0;color:#185FA5">Sorted by: ${esc((SORTS.find(x=>x[0]===sortKey)||SORTS[0])[1])}</p></div>`;
   
   let list=inRoute.slice();
   const total=list.length;
-  const q=S.q.toLowerCase();
-  if(q)list=list.filter(l=>(l.customer+' '+l.agent).toLowerCase().includes(q));
+  const q = S.q.toLowerCase().trim();
+  const qDig = q.replace(/\D/g, '');
+  if(q)list=list.filter(l=>{
+    if((l.customer + ' ' + (l.agent || '') + ' ' + (l.loan_id || '')).toLowerCase().includes(q))return true;
+    return qDig.length >= 3 && (l.phones || []).concat([l.phone]).filter(Boolean)
+      .some(phone=>String(phone).replace(/\D/g, '').includes(qDig));
+  });
   if(S.filter==='od')list=list.filter(l=>l.overdue);
   if(S.filter==='nw'){
     list=list.filter(isNew);

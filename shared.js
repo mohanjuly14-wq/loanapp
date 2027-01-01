@@ -241,15 +241,21 @@ function linkedLoans_(db, loanId) {
   const name = String(cur.customer || '').trim().toLowerCase();
   const rid = cur.route_id;
   const lid = String(cur.link_id || '').trim();
+  const curPhones = phonesOf_(cur);
   // a link_id starting with NONE means "explicitly unlinked": never linked to anything
   if (/^NONE/i.test(lid)) return [];
   return (db.loans || []).filter(function (l) {
     if (l.loan_id === loanId) return false;
     const ol = String(l.link_id || '').trim();
     if (/^NONE/i.test(ol)) return false;
+    // manual link: same non-empty link_id
     if (lid && ol === lid) return true;
-    // same name in same route, only when neither has a manual link_id of its own that differs
-    if (lid || ol) return false;
+    // automatic links only when neither loan has a different manual link_id
+    if (lid && ol) return false;
+    // same phone number (primary or extra)
+    const lPhones = phonesOf_(l);
+    if (curPhones.length && curPhones.some(function (p) { return lPhones.indexOf(p) >= 0; })) return true;
+    // same customer name in same route
     if (name && rid && String(l.customer || '').trim().toLowerCase() === name && l.route_id === rid) return true;
     return false;
   }).map(function (l) {
