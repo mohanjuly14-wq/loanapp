@@ -420,6 +420,9 @@ body:has(.fsov) .net{display:none}
 .wa-lcard:last-child{margin-bottom:0}
 .wa-lhead{cursor:pointer;user-select:none;padding:8px 10px;font-size:13px}
 .wa-lbody{padding:8px 10px;border-top:1px solid var(--bd);font-size:12px}
+.wa-phead,.wa-lhead{display:flex;align-items:center;gap:8px;list-style:none}.wa-phead::-webkit-details-marker,.wa-lhead::-webkit-details-marker{display:none}
+.wa-phead::before,.wa-lhead::before{content:'\25B6';font-size:10px;color:var(--mut);width:12px;flex:none;text-align:center;transition:transform .2s}
+.wa-pgrp[open]>.wa-phead::before,.wa-lcard[open]>.wa-lhead::before{transform:rotate(90deg)}
 /* WhatsApp Chats (admin): floating button, list, conversation. Mockups: mockup/whatsapp-chats-*.html */
 .wc-fab{position:fixed;right:16px;bottom:11px;z-index:7;display:inline-flex;align-items:center;height:56px;min-width:56px;padding:0 18px 0 0;border:0;border-radius:28px;background:#0F6E56;color:#fff;font-weight:600;box-shadow:0 4px 12px #1d233033}
 .wc-fab .disc{width:56px;height:56px;display:grid;place-items:center;flex:none}
@@ -469,7 +472,7 @@ body:has(.fsov) .net{display:none}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=59"></script>
+<script src="shared.js?v=60"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -2790,7 +2793,7 @@ function waPage(){
     const pGroups=groupList.map((g,idx)=>`
       <details class="wa-pgrp card" ${idx===0?'open':''}>
         <summary class="wa-phead">
-          <div class="row" style="display:inline-flex;width:calc(100% - 28px);justify-content:space-between;align-items:center">
+          <div class="row" style="flex:1;min-width:0;justify-content:space-between;align-items:center">
             <div style="display:flex;align-items:center;gap:8px;min-width:0">
               <span style="font-size:16px">📞</span>
               <div style="min-width:0">
@@ -2811,10 +2814,10 @@ function waPage(){
           </div>
           ${!g.remind_on?'<div class="wa-warn" style="font-size:11px;margin-bottom:8px">⚠️ Reminders Muted: Excluded from auto & batch sends</div>':''}
           <div class="wa-loans-list">
-            ${g.items.map(it=>`
-              <details class="wa-lcard" ${g.items.length===1?'open':''}>
+            ${g.items.map((it,li)=>`
+              <details class="wa-lcard" ${li===0?'open':''}>
                 <summary class="wa-lhead">
-                  <div class="row" style="display:inline-flex;width:calc(100% - 24px);justify-content:space-between;align-items:center">
+                  <div class="row" style="flex:1;min-width:0;justify-content:space-between;align-items:center">
                     <div><b>${esc(it.customer)}</b> <small class="sub">&middot; ${esc(it.loan_id)}</small></div>
                     <div><b>${waRup(it.can_send?it.amount:it.weekly_amt)}</b></div>
                   </div>
