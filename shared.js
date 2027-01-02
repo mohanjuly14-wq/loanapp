@@ -11,8 +11,16 @@ function weeksElapsed_(week, start) {
 /* ---- districts: every route, week and route order belongs to a district. Old rows without one are District 1 (D1). ---- */
 function isOn_(v) { return String(v == null ? '' : v).toLowerCase() !== 'false' && String(v == null ? '' : v) !== '0'; }
 function isInactive_(l) { return String(l && l.inactive == null ? '' : l.inactive).toLowerCase() === 'true'; }
-/** WhatsApp service switch on a loan row: blank = off (every existing customer starts off). */
-function waOn_(l) { return String(l && l.wa_on == null ? '' : l.wa_on).toLowerCase() === 'true'; }
+/** WhatsApp service switches on a loan row: blank = off (every existing customer starts off). */
+function waOn_(l) { return waBotOn_(l) || waRemOn_(l); }
+function waBotOn_(l) {
+  const v = String(l && l.wa_on == null ? '' : l.wa_on).toLowerCase();
+  return v === 'true' || v === 'bot' || v === 'both' || v === '1';
+}
+function waRemOn_(l) {
+  const v = String(l && l.wa_on == null ? '' : l.wa_on).toLowerCase();
+  return v === 'true' || v === 'remind' || v === 'both' || v === '1';
+}
 function isAcc_(x) { return String(x && x.accounted == null ? '' : x.accounted).toLowerCase() === 'true'; }   // loan amount and charge already in the books: left out of the cash book
 function canStaff_(db, user, permKey) {
   if (user && user.role === 'admin') return true;
@@ -879,19 +887,26 @@ function applyOp_(db, op, user, at) {
   } else if (type === 'waSet' || type === 'waBulk') {
     /* WhatsApp service on or off. Admin only. The flag is stored on each loan row; one customer = the loan and all its linked loans together. */
     if (user.role !== 'admin') throw new Error('Only admin can change the WhatsApp service');
-    const on = op.on === true || op.on === 'true' || op.on === 1;
+    let targetVal = '';
+    if (op.bot !== undefined || op.remind !== undefined) {
+      const b = !!op.bot, r = !!op.remind;
+      targetVal = (b && r) ? 'TRUE' : (b ? 'bot' : (r ? 'remind' : ''));
+    } else {
+      const on = op.on === true || op.on === 'true' || op.on === 1;
+      targetVal = on ? 'TRUE' : '';
+    }
     const nums = {};
-    const mark = function (l) { if (waOn_(l) !== on) { l.wa_on = on ? 'TRUE' : ''; nums[l.loan_id] = l.wa_on; } };
+    const mark = function (l) { if (String(l.wa_on == null ? '' : l.wa_on) !== targetVal) { l.wa_on = targetVal; nums[l.loan_id] = targetVal; } };
     if (type === 'waSet') {
       const l0 = loanOf(op.loan_id);
       if (!l0) throw new Error('Loan not found');
       const grp = [l0].concat(linkedLoans_(db, l0.loan_id).map(function (x) { return loanOf(x.loan_id); }).filter(Boolean));
-      if (on && !grp.some(function (l) { return phonesOf_(l).length; })) throw new Error('Add a phone number first');
+      if (targetVal && !grp.some(function (l) { return phonesOf_(l).length; })) throw new Error('Add a phone number first');
       grp.forEach(mark);
     } else {
       // off: every loan. on: every customer that has a phone (a loan without its own phone goes with its linked loans, so the customer is switched as one)
       (db.loans || []).slice().forEach(function (l) {
-        if (!on) { mark(l); return; }
+        if (!targetVal) { mark(l); return; }
         if (!phonesOf_(l).length) return;
         mark(l);
         linkedLoans_(db, l.loan_id).forEach(function (x) { const y = loanOf(x.loan_id); if (y) mark(y); });
