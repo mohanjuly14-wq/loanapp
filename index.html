@@ -469,7 +469,7 @@ body:has(.fsov) .net{display:none}
 <body>
 <div id="app"></div>
 <script src="config.js"></script>
-<script src="shared.js?v=58"></script>
+<script src="shared.js?v=59"></script>
 <script>
 
 /* ============ tiny helpers ============ */
@@ -2820,15 +2820,15 @@ function waPage(){
                   </div>
                 </summary>
                 <div class="wa-lbody">
-                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px;margin-bottom:8px">
-                    <div>Weekly: <b>${waRup(it.weekly_amt)}</b></div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;margin-bottom:10px">
+                    <div>Progress: <b>Wk ${esc(it.week_no||1)}</b></div>
                     <div>Balance: <b>${waRup(it.balance)}</b></div>
-                    <div>Due: <b>${it.due_text||'No due date'}</b></div>
-                    <div>Status: <span class="chip ${it.can_send?'ok':'warn'}">${it.can_send?'Ready':esc(it.skip||'Muted')}</span></div>
+                    <div>Weekly EMI: <b>${waRup(it.weekly_amt)}</b></div>
+                    <div>Due Date: <b>${it.due_text||'No due date'}</b></div>
                   </div>
                   <div class="row" style="margin-top:6px">
-                    <button class="sm" data-wae="${esc(it.loan_id)}">Edit</button>
-                    <button class="sm pri" data-was="${esc(it.loan_id)}" ${it.can_send?'':'disabled'}>Send</button>
+                    <button class="sm" data-wae="${esc(it.loan_id)}">✏️ Edit Customer</button>
+                    <button class="sm pri" data-was="${esc(it.loan_id)}" ${it.can_send?'':'disabled'}>💬 Send</button>
                   </div>
                 </div>
               </details>
